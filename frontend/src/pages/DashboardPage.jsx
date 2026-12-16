@@ -173,7 +173,7 @@ function EnvelopeCard({ envelope, currency, onSpend }) {
       <div className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-950">{envelope.name}</p><p className="mt-1 text-[11px] text-slate-500">{envelope.release_rule === "daily" ? "Released a little each day" : "Available as a lump sum"}</p></div>
-          <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-900">{envelope.share_percent}% plan</span>
+          <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-900">Budget {formatMoney(envelope.planned_amount || 0, currency)}</span>
         </div>
         <div className="mt-5 rounded-2xl bg-[#f6f8f3] p-4">
           <p className="text-[10px] font-semibold uppercase tracking-[.13em] text-slate-500">Ready to spend</p>
