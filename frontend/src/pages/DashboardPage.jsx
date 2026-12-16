@@ -218,78 +218,142 @@ export default function DashboardPage() {
   if (loading) return <div className="min-h-screen bg-[#f4f6ef] px-5 py-12"><LoadingState /></div>;
 
   return (
-    <div className="min-h-screen bg-[#f4f6ef]">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#f4f6ef]/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-7">
+    <div className="min-h-screen bg-[#f5f7f1] pb-24 text-slate-900 sm:pb-8">
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-[#f5f7f1]/95 backdrop-blur-xl">
+        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-7">
           <BrandMark />
-          <div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-xs font-semibold text-slate-800">{user?.email}</p><p className="text-[10px] uppercase tracking-wider text-slate-400">Student account</p></div><button onClick={logout} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Sign out</button></div>
+          <div className="flex items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <p className="max-w-[220px] truncate text-xs font-semibold text-slate-800">{user?.email}</p>
+              <p className="text-[10px] font-medium uppercase tracking-[.16em] text-slate-400">Student wallet</p>
+            </div>
+            <div className="grid h-9 w-9 place-items-center rounded-full bg-emerald-950 text-xs font-bold text-lime-200" aria-hidden="true">
+              {(user?.email || "S").slice(0, 1).toUpperCase()}
+            </div>
+            <button onClick={logout} className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900">Sign out</button>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-7 sm:py-10">
-        {error && <div role="alert" className="mb-6 flex items-start justify-between gap-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"><span>{error}</span><button onClick={() => setError("")} aria-label="Dismiss error">✕</button></div>}
-        {notice && <div role="status" className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</div>}
-        <SponsorAccessPanel />
+      <main className="mx-auto max-w-7xl px-4 pb-8 pt-6 sm:px-7 sm:pt-9">
+        {error && <div role="alert" className="mb-5 flex items-start justify-between gap-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"><span>{error}</span><button onClick={() => setError("")} aria-label="Dismiss error" className="shrink-0 font-semibold">✕</button></div>}
+        {notice && <div role="status" className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</div>}
 
         {setupStage === "wallet" && (
-          <><div className="mb-8"><PageHeading eyebrow="LET'S GET YOU STARTED" title="A little structure goes a long way." description="Create your wallet to begin organising your simulated allowance." /></div><WalletSetup onCreated={refresh} busy={busy} setBusy={setBusy} setError={setError} /></>
+          <section className="mx-auto max-w-2xl pt-5">
+            <div className="mb-6"><PageHeading eyebrow="YOUR MONEY, WITH A PLAN" title="Make your allowance go further." description="Start with a simple wallet. You can organise your allowance into spending areas in the next step." /></div>
+            <WalletSetup onCreated={refresh} busy={busy} setBusy={setBusy} setError={setError} />
+          </section>
         )}
         {setupStage === "envelopes" && (
-          <><div className="mb-8"><PageHeading eyebrow="STEP 2 OF 2" title="Set up your spending plan." description="Choose where your allowance should go. You can change the percentages before you add your first allowance." /></div><EnvelopeSetup onSaved={refresh} busy={busy} setBusy={setBusy} setError={setError} /></>
+          <section className="mx-auto max-w-3xl pt-5">
+            <div className="mb-6"><PageHeading eyebrow="STEP 2 · YOUR SPENDING PLAN" title="Give every naira a place." description="Choose where your allowance should go. Your percentages must add up to 100%." /></div>
+            <EnvelopeSetup onSaved={refresh} busy={busy} setBusy={setBusy} setError={setError} />
+          </section>
         )}
+
         {setupStage === "dashboard" && (
           <>
-            <div className="flex flex-wrap items-end justify-between gap-5">
-              <PageHeading eyebrow="YOUR MONEY, IN VIEW" title="Good to see you." description="A clear picture of what is ready to spend and what is still on its way." />
-              <button disabled={busy} onClick={() => withBusy(() => walletApi.advanceDay(), "Your simulated day has moved forward. Today's release is ready.")} className="rounded-xl bg-emerald-950 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-900 disabled:opacity-50">↗ Simulate next day</button>
-            </div>
-
-            {!dashboard.plan_locked && <div className="mt-8"><AIPlanPanel currency={currency} busy={busy} canApply onApply={(envelopes) => withBusy(() => walletApi.saveEnvelopes(envelopes), "Your suggested envelope plan has been saved.")} /></div>}
-
-            <section className="mt-8 grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
-              <div className="overflow-hidden rounded-3xl bg-emerald-950 p-6 text-white shadow-lg shadow-emerald-950/10 sm:p-8">
-                <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-lime-200">YOUR CURRENT PLAN</p><p className="mt-3 text-2xl font-semibold capitalize">{dashboard.period} allowance</p></div><span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-emerald-100">Simulated wallet</span></div>
-                <div className="mt-8 grid gap-6 sm:grid-cols-2"><div><p className="text-xs text-emerald-100/65">Simulated today</p><p className="mt-1 text-xl font-semibold">{new Date(`${dashboard.simulated_today}T12:00:00`).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}</p></div><div><p className="text-xs text-emerald-100/65">Days left in this period</p><p className="mt-1 text-3xl font-semibold tabular-nums">{dashboard.days_remaining}<span className="ml-2 text-sm font-normal text-emerald-100/60">days</span></p></div></div>
-                <div className="mt-8 border-t border-white/10 pt-4 text-xs text-emerald-100/65">Your unspent daily allowance rolls over. Nothing disappears just because you had a quiet day.</div>
+            <section id="overview" className="scroll-mt-24">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[.2em] text-emerald-800">YOUR STUDENT WALLET</p>
+                  <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight text-slate-950 sm:text-3xl">Hey{user?.email ? `, ${user.email.split("@")[0]}` : ""}.</h1>
+                  <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">Here’s your money plan at a glance. Take it one day at a time.</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button disabled={busy} onClick={() => withBusy(() => walletApi.advanceDay(), "Your simulated day has moved forward. Today's release is ready.")} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-950 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-900 disabled:opacity-50 sm:flex-none">
+                    <span aria-hidden="true">↗</span>{busy ? "Updating…" : "Simulate next day"}
+                  </button>
+                </div>
               </div>
 
-              <form onSubmit={addIncome} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
-                <p className="text-[11px] font-bold uppercase tracking-[.18em] text-emerald-800">ADD SIMULATED MONEY</p>
-                <h2 className="mt-2 text-lg font-semibold text-slate-950">Add an allowance</h2>
-                <p className="mt-1 text-xs leading-5 text-slate-500">The amount will be split using your saved envelope percentages.</p>
-                <label htmlFor="income-amount" className="mb-2 mt-5 block text-xs font-semibold text-slate-600">Amount ({currency})</label>
-                <input id="income-amount" type="number" min="0.01" step="0.01" required value={income} onChange={(event) => setIncome(event.target.value)} placeholder="e.g. 25000.00" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-lg font-semibold" />
-                <label htmlFor="income-note" className="mb-2 mt-4 block text-xs font-semibold text-slate-600">Note</label>
-                <input id="income-note" value={incomeNote} onChange={(event) => setIncomeNote(event.target.value)} maxLength={180} className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm" />
-                <button disabled={busy || toMinorUnits(income, currency) <= 0} className="mt-5 w-full rounded-xl bg-lime-300 px-4 py-3 text-sm font-bold text-emerald-950 hover:bg-lime-200 disabled:opacity-50">{busy ? "Allocating…" : "Allocate allowance"}</button>
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-7 sm:grid-cols-3 sm:gap-4">
+                <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:rounded-3xl sm:p-5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-500"><span className="grid h-7 w-7 place-items-center rounded-lg bg-emerald-50 text-emerald-800">◷</span>Allowance rhythm</div>
+                  <p className="mt-4 text-xl font-semibold capitalize tracking-tight text-slate-950">{dashboard.period}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">Funding period</p>
+                </article>
+                <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:rounded-3xl sm:p-5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-500"><span className="grid h-7 w-7 place-items-center rounded-lg bg-lime-100 text-emerald-900">⌁</span>Time remaining</div>
+                  <p className="mt-4 text-xl font-semibold tracking-tight text-slate-950">{dashboard.days_remaining} <span className="text-sm font-medium text-slate-500">days</span></p>
+                  <p className="mt-1 text-[11px] text-slate-500">In this allowance period</p>
+                </article>
+                <article className="col-span-2 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:col-span-1 sm:rounded-3xl sm:p-5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-500"><span className="grid h-7 w-7 place-items-center rounded-lg bg-sky-50 text-sky-800">▦</span>Simulated date</div>
+                  <p className="mt-4 text-lg font-semibold tracking-tight text-slate-950">{new Date(`${dashboard.simulated_today}T12:00:00`).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">Demo timeline · not real time</p>
+                </article>
+              </div>
+
+              <div className="mt-4 flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/80 px-4 py-3.5">
+                <span className="mt-0.5 text-lg" aria-hidden="true">🌱</span>
+                <p className="text-xs leading-5 text-emerald-950">Unused daily allowance rolls over. You do not lose it just because you spend less today.</p>
+              </div>
+            </section>
+
+            <section className="mt-8 grid gap-4 lg:grid-cols-[1.15fr_.85fr]">
+              <form onSubmit={addIncome} className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex items-start justify-between gap-3">
+                  <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-800">QUICK ACTION</p><h2 className="mt-1.5 text-lg font-semibold text-slate-950">Add allowance</h2><p className="mt-1 text-xs leading-5 text-slate-500">Add simulated money and we’ll split it across your envelopes.</p></div>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-lime-100 text-lg text-emerald-950" aria-hidden="true">＋</span>
+                </div>
+                <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                  <div><label htmlFor="income-amount" className="mb-2 block text-xs font-semibold text-slate-600">Amount ({currency})</label><input id="income-amount" type="number" min="0.01" step="0.01" required value={income} onChange={(event) => setIncome(event.target.value)} placeholder="e.g. 25000.00" className="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 text-base font-semibold outline-none transition focus:border-emerald-700 focus:bg-white" /></div>
+                  <div><label htmlFor="income-note" className="mb-2 block text-xs font-semibold text-slate-600">What is it?</label><input id="income-note" value={incomeNote} onChange={(event) => setIncomeNote(event.target.value)} maxLength={180} className="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 text-sm outline-none transition focus:border-emerald-700 focus:bg-white" /></div>
+                  <button disabled={busy || toMinorUnits(income, currency) <= 0} className="min-h-12 rounded-xl bg-emerald-950 px-5 text-sm font-semibold text-white transition hover:bg-emerald-900 disabled:opacity-40 sm:whitespace-nowrap">{busy ? "Allocating…" : "Allocate money"}</button>
+                </div>
               </form>
-            </section>
 
-            <section className="mt-10">
-              <div className="mb-5 flex items-end justify-between gap-3"><div><p className="text-[11px] font-bold uppercase tracking-[.18em] text-emerald-800">YOUR ENVELOPES</p><h2 className="mt-1 text-xl font-semibold text-slate-950">Where your money lives</h2></div><p className="text-xs text-slate-500">{dashboard.envelopes.length} envelopes</p></div>
-              {dashboard.envelopes.every((item) => item.balance === 0 && item.available_today === 0) && <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">Your plan is ready. Add a simulated allowance to see your envelopes come to life.</p>}
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{dashboard.envelopes.map((envelope) => <EnvelopeCard key={envelope.id} envelope={envelope} currency={currency} onSpend={setSpendingEnvelope} />)}</div>
-            </section>
-
-            <section className="mt-10 grid gap-4 lg:grid-cols-[.85fr_1.15fr]">
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <p className="text-[11px] font-bold uppercase tracking-[.18em] text-emerald-800">LOOKING AHEAD</p><h2 className="mt-2 text-lg font-semibold text-slate-950">Your spending forecast</h2>
-                {forecast?.first_to_run_out ? <div className="mt-5 rounded-2xl bg-amber-50 p-4"><p className="text-xs text-amber-800">Based on your spending so far, keep an eye on</p><p className="mt-1 text-xl font-semibold text-amber-950">{forecast.first_to_run_out.name}</p><p className="mt-2 text-sm text-amber-900">At this pace, it may run low in about {forecast.first_to_run_out.estimated_days_until_empty} days.</p></div> : <p className="mt-5 rounded-2xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">Your forecast will become more useful as you record a few transactions. For now, your plan is ready to guide you.</p>}
-                {forecastGuidance && <div className="mt-4 rounded-2xl bg-emerald-50 p-4"><p className="text-sm leading-6 text-emerald-950">{forecastGuidance.message}</p><p className="mt-2 text-xs leading-5 text-emerald-800">{forecastGuidance.suggestion}</p><p className="mt-2 text-[10px] uppercase tracking-wider text-emerald-700">{forecastGuidance.fallback_used ? "Guidance fallback" : "AI wording"} · Numbers remain calculated by the app</p></div>}
-                <button disabled={guidanceBusy} onClick={async () => { setGuidanceBusy(true); try { setForecastGuidance(await aiApi.forecastWording()); } catch (err) { setError(err.message || "Guidance is temporarily unavailable."); } finally { setGuidanceBusy(false); } }} className="mt-4 rounded-xl border border-emerald-900/20 px-4 py-2.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-50">{guidanceBusy ? "Preparing guidance…" : "Get a calm AI nudge"}</button>
-                <p className="mt-3 text-[11px] leading-5 text-slate-400">The forecast numbers are deterministic arithmetic. AI only helps explain them.</p>
-              </div>
-
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex items-center justify-between"><div><p className="text-[11px] font-bold uppercase tracking-[.18em] text-emerald-800">YOUR ACTIVITY</p><h2 className="mt-2 text-lg font-semibold text-slate-950">Recent transactions</h2></div><span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-500">Latest 10</span></div>
-                {dashboard.recent_transactions.length ? <div className="mt-4 divide-y divide-slate-100">{dashboard.recent_transactions.map((item) => <div key={item.id} className="flex items-center justify-between gap-4 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{item.note || item.type.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-slate-400">{item.envelope_name} · {item.simulated_date}</p></div><div className="shrink-0 text-right"><p className="text-sm font-semibold tabular-nums text-slate-900">{formatMoney(item.amount, currency)}</p><p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">{item.type.replaceAll("_", " ")}</p></div></div>)}</div> : <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">No activity yet. Add your first allowance to get started.</p>}
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-800">A LITTLE HELP</p><h2 className="mt-1.5 text-lg font-semibold text-slate-950">Build your plan</h2><p className="mt-1 text-xs leading-5 text-slate-500">Get a starting point based on your student expenses.</p></div><span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-violet-50 text-lg" aria-hidden="true">✦</span></div>
+                {!dashboard.plan_locked ? <div className="mt-4"><AIPlanPanel currency={currency} busy={busy} canApply onApply={(envelopes) => withBusy(() => walletApi.saveEnvelopes(envelopes), "Your suggested envelope plan has been saved.")} /></div> : <p className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">Your plan is locked after funding begins. Your current envelope rules stay in place.</p>}
               </div>
             </section>
-            <TransactionHistoryPanel currency={currency} envelopes={dashboard.envelopes} />
+
+            <section id="envelopes" className="mt-9 scroll-mt-24">
+              <div className="mb-4 flex items-end justify-between gap-3">
+                <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-800">YOUR SPENDING CATEGORIES</p><h2 className="mt-1 text-xl font-semibold tracking-tight text-slate-950">Your envelopes</h2><p className="mt-1 text-xs text-slate-500">Tap a card to record a spend.</p></div>
+                <span className="rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-500 shadow-sm">{dashboard.envelopes.length} total</span>
+              </div>
+              {dashboard.envelopes.every((item) => item.balance === 0 && item.available_today === 0) && <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950">Your plan is ready. Add your first simulated allowance to see your envelope cards fill up.</div>}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+                {dashboard.envelopes.map((envelope, index) => <EnvelopeCard key={envelope.id} envelope={envelope} currency={currency} onSpend={setSpendingEnvelope} />)}
+              </div>
+            </section>
+
+            <section className="mt-8 grid gap-4 lg:grid-cols-2">
+              <article className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-800">LOOKING AHEAD</p><h2 className="mt-1.5 text-lg font-semibold text-slate-950">Spending forecast</h2></div><span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-50 text-amber-800" aria-hidden="true">⌁</span></div>
+                {forecast?.first_to_run_out ? <div className="mt-4 rounded-2xl bg-amber-50 p-4"><p className="text-xs text-amber-800">Worth keeping an eye on</p><p className="mt-1 text-xl font-semibold text-amber-950">{forecast.first_to_run_out.name}</p><p className="mt-2 text-sm leading-6 text-amber-900">At your current pace, it may run low in about {forecast.first_to_run_out.estimated_days_until_empty} days.</p></div> : <p className="mt-4 rounded-2xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">Your forecast will become more useful after a few spends. Your plan is ready to guide you in the meantime.</p>}
+                {forecastGuidance && <div className="mt-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-4"><p className="text-sm leading-6 text-emerald-950">{forecastGuidance.message}</p><p className="mt-2 text-xs leading-5 text-emerald-800">{forecastGuidance.suggestion}</p><p className="mt-2 text-[10px] uppercase tracking-wider text-emerald-700">{forecastGuidance.fallback_used ? "Guidance fallback" : "AI wording"} · Forecast numbers stay app-calculated</p></div>}
+                <button disabled={guidanceBusy} onClick={async () => { setGuidanceBusy(true); try { setForecastGuidance(await aiApi.forecastWording()); } catch (err) { setError(err.message || "Guidance is temporarily unavailable."); } finally { setGuidanceBusy(false); } }} className="mt-4 min-h-11 rounded-xl border border-emerald-900/20 px-4 py-2.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-50 disabled:opacity-50">{guidanceBusy ? "Preparing guidance…" : "Get a calm AI nudge"}</button>
+                <p className="mt-3 text-[11px] leading-5 text-slate-400">AI only helps explain the forecast. It never moves money.</p>
+              </article>
+
+              <article id="activity" className="scroll-mt-24 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-800">RECENT ACTIVITY</p><h2 className="mt-1.5 text-lg font-semibold text-slate-950">Latest transactions</h2></div><span className="rounded-full bg-slate-100 px-3 py-1.5 text-[10px] font-semibold text-slate-500">Latest 10</span></div>
+                {dashboard.recent_transactions.length ? <div className="mt-4 divide-y divide-slate-100">{dashboard.recent_transactions.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{item.note || item.type.replaceAll("_", " ")}</p><p className="mt-1 truncate text-[11px] text-slate-400">{item.envelope_name} · {item.simulated_date}</p></div><div className="shrink-0 text-right"><p className="text-sm font-semibold tabular-nums text-slate-900">{formatMoney(item.amount, currency)}</p><p className="mt-1 text-[9px] font-medium uppercase tracking-wider text-slate-400">{item.type.replaceAll("_", " ")}</p></div></div>)}</div> : <div className="mt-4 rounded-2xl bg-slate-50 p-4"><p className="text-sm font-semibold text-slate-800">No activity yet</p><p className="mt-1 text-xs leading-5 text-slate-500">Your allowance allocations and spends will show here.</p></div>}
+              </article>
+            </section>
+
+            <div className="mt-4"><SponsorAccessPanel /></div>
+            <div className="mt-4"><TransactionHistoryPanel currency={currency} envelopes={dashboard.envelopes} /></div>
           </>
         )}
       </main>
+
       {spendingEnvelope && <SpendDialog envelope={spendingEnvelope} currency={currency} onClose={() => setSpendingEnvelope(null)} onSubmit={saveSpend} busy={busy} />}
+
+      {setupStage === "dashboard" && (
+        <nav aria-label="Dashboard sections" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(15,23,42,.06)] backdrop-blur-xl sm:hidden">
+          <div className="mx-auto grid max-w-md grid-cols-3 gap-1">
+            <a href="#overview" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold text-emerald-950"><span className="text-base" aria-hidden="true">⌂</span>Overview</a>
+            <a href="#envelopes" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold text-slate-500"><span className="text-base" aria-hidden="true">▦</span>Envelopes</a>
+            <a href="#activity" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold text-slate-500"><span className="text-base" aria-hidden="true">↗</span>Activity</a>
+          </div>
+        </nav>
+      )}
     </div>
   );
 }
