@@ -387,7 +387,7 @@ export default function DashboardPage() {
                 ))}
               </div>
               <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="max-w-xl text-xs leading-5 text-slate-500">Prices change. You can update any category amount, add a new expense or remove one that no longer applies. Existing transactions remain untouched.</p>
+                <p className="max-w-xl text-xs leading-5 text-slate-500">Prices change. You can update any category amount or add a new expense. Categories with transaction history stay in your ledger, but you can rename them or change their planned amount.</p>
                 <button onClick={() => setEditingPlan((value) => !value)} className="min-h-11 shrink-0 rounded-xl border border-emerald-900/20 px-4 py-2.5 text-xs font-semibold text-emerald-950 hover:bg-emerald-50">{editingPlan ? "Close plan editor" : "Edit my plan"}</button>
               </div>
             </section>
