@@ -80,6 +80,7 @@ export const sponsorApi = {
   invite: (payload) => api("/sponsor/link", { method: "POST", body: JSON.stringify(payload) }),
   wallets: () => api("/sponsor/wallets"),
   invitations: () => api("/sponsor/invitations"),
+  sentInvitations: () => api("/sponsor/invitations/sent"),
   links: () => api("/sponsor/links"),
   accept: (code) => api(`/sponsor/invitations/${code}/accept`, { method: "POST", body: JSON.stringify({}) }),
   updatePermissions: (id, payload) => api(`/sponsor/links/${id}/permissions`, { method: "PUT", body: JSON.stringify(payload) }),
