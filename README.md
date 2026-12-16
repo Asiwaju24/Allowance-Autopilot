@@ -6,7 +6,7 @@ Allowance Autopilot is a student-wellbeing project for Ryze Hacks 2026. It helps
 
 ## Project status
 
-The foundation has been merged to main. The current backend feature branch adds the core student wallet flow: authentication, wallet and envelope setup, income allocation, daily/lump release, simulated-day advancement, spending with explicit overrides, transaction history and deterministic forecasts. This work is awaiting review and runtime verification; unmerged branch functionality is not live on main.
+The foundation has been merged to main. Two focused feature branches now contain the backend student wallet engine and a mobile-first React student flow. Both feature branches are awaiting review and runtime verification; functionality on those branches is not live on main until merged.
 
 ## Product boundaries
 
@@ -17,15 +17,16 @@ The foundation has been merged to main. The current backend feature branch adds 
 - AI may suggest a plan or phrase a forecast, but never calculates or changes money.
 - Real payments, merchant QR, airtime/data APIs, group dues, bank linking and push notifications are out of scope.
 
-## Core capabilities being implemented
+## Core student flow
 
 - Student registration and login using email and JWT.
 - One weekly or monthly wallet per student.
 - Envelope plan with whole-number shares totalling 100%.
 - Integer-minor-unit income allocation with final-envelope rounding remainder.
 - Daily drip release and immediate lump release, driven by simulated date.
-- Spending limits with explicit, flagged override.
+- Spending limits with explicit, flagged override and idempotent spend requests.
 - Transaction history and deterministic arithmetic forecast.
+- Responsive React dashboard with wallet setup, envelope editing, income entry and simulated-day control.
 
 Sponsor permissions and Anthropic-powered plan suggestions are deferred until the student flow is stable.
 
@@ -68,12 +69,13 @@ Vite normally serves at http://localhost:5173. API development server: http://12
 - Allocation shares must total 100%; the final envelope absorbs rounding remainder.
 - balance is unreleased money; available_today is released money. Release transfers between these buckets and creates a ledger entry.
 - Every balance movement is atomic and represented in the transaction ledger.
-- Spending above available_today requires an explicit override and flagged ledger entry.\n- Spend requests require an Idempotency-Key header so network retries cannot deduct money twice.
+- Spending above available_today requires an explicit override and flagged ledger entry.
+- Spend requests require an Idempotency-Key header so network retries cannot deduct money twice.
 - Release calculations use simulated_today, not the server clock.
 
 ## Verification
 
-Backend: cd backend && python manage.py check && python manage.py test. Frontend: cd frontend && npm run build. These commands still need to be run against the current feature branch before the pull request is ready.
+Backend: from backend, run python manage.py check, python manage.py makemigrations --check --dry-run, python manage.py migrate and python manage.py test. Frontend: from frontend, run npm install and npm run build. These commands still need to be run against the current feature branches before their pull requests are ready.
 
 ## Limitations
 
