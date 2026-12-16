@@ -1,15 +1,16 @@
-name: Backend checks
+name: Application checks
 
 on:
   pull_request:
     branches: [main]
     paths:
       - "backend/**"
+      - "frontend/**"
       - ".github/workflows/backend-tests.yml"
   push:
     branches:
       - main
-      - "agent/backend/**"
+      - "agent/**"
 
 jobs:
   django:
@@ -38,5 +39,24 @@ jobs:
         run: python manage.py migrate --noinput
       - name: Run backend tests
         run: python manage.py test
-      - name: Verify demo seed command
-        run: python manage.py seed_demo
+      - name: Verify repeatable demo seed
+        run: |
+          python manage.py seed_demo
+          python manage.py seed_demo
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install frontend dependencies
+        run: npm install
+      - name: Build frontend
+        run: npm run build

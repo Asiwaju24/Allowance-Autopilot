@@ -24,6 +24,7 @@ def dashboard_data(wallet):
         "id": wallet.id, "period": wallet.period, "period_start": wallet.period_start.isoformat(),
         "simulated_today": wallet.simulated_today.isoformat(), "currency_code": wallet.currency_code,
         "days_remaining": max(0, period_days - elapsed - 1),
+        "plan_locked": wallet.envelopes.filter(transactions__isnull=False).exists(),
         "envelopes": EnvelopeSerializer(envelopes, many=True).data,
         "recent_transactions": TransactionSerializer(transactions, many=True).data,
     }
