@@ -65,6 +65,34 @@ class WalletMoneyRulesTests(APITestCase):
         with self.assertRaises(ValueError):
             spend(self.food, 200, "Different spend", idempotency_key="same-key")
 
+    def test_two_bucket_balances_reconcile_to_ledger_transactions(self):
+        allocate_income(self.wallet, 10001, "Ledger check")
+        self.food.refresh_from_db()
+        spend(self.food, min(100, self.food.available_today), "Lunch", idempotency_key="ledger-spend-1")
+        self.food.refresh_from_db()
+        entries = list(Transaction.objects.filter(envelope=self.food))
+        allocated = sum(x.amount for x in entries if x.type == Transaction.Type.INCOME_ALLOCATION)
+        released = sum(x.amount for x in entries if x.type == Transaction.Type.RELEASE)
+        spent = sum(x.amount for x in entries if x.type in [Transaction.Type.SPEND, Transaction.Type.OVERRIDE_SPEND])
+        self.assertEqual(self.food.balance, allocated - released)
+        self.assertEqual(self.food.available_today, released - spent)
+        self.assertEqual(self.food.balance + self.food.available_today, allocated - spent)
+
+    def test_new_income_starts_a_new_release_period_without_losing_available_funds(self):
+        allocate_income(self.wallet, 7000, "First allowance")
+        self.wallet.refresh_from_db()
+        self.food.refresh_from_db()
+        previous_available = self.food.available_today
+        advance_day(self.wallet)
+        self.wallet.refresh_from_db()
+        before_new_income = self.wallet.simulated_today
+        allocate_income(self.wallet, 14000, "Second allowance")
+        self.wallet.refresh_from_db()
+        self.food.refresh_from_db()
+        self.assertEqual(self.wallet.period_start, before_new_income)
+        self.assertEqual(self.food.period_released, self.food.available_today - previous_available)
+        self.assertGreaterEqual(self.food.available_today, previous_available)
+
     def test_lump_envelope_is_available_immediately(self):
         allocate_income(self.wallet, 10000)
         self.transport.refresh_from_db()
