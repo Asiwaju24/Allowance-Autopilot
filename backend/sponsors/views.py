@@ -93,6 +93,15 @@ class SponsorInviteView(APIView):
         return Response(link_summary(link), status=201)
 
 
+class SponsorPendingInvitationsView(APIView):
+    def get(self, request):
+        denied = role_error(request.user, User.Role.SPONSOR)
+        if denied:
+            return denied
+        links = SponsorLink.objects.filter(sponsor=request.user, status=SponsorLink.Status.PENDING).select_related("student")
+        return Response([link_summary(link) for link in links])
+
+
 class StudentInvitationsView(APIView):
     def get(self, request):
         denied = role_error(request.user, User.Role.STUDENT)
