@@ -23,3 +23,10 @@
 - Render serves the React app as a static site and Django static assets through WhiteNoise. The API exposes a health-check endpoint.
 - The first successful API deploy seeds synthetic demo accounts using Render's initial deploy hook. Demo seeding is not repeated on every restart.
 - Render's free PostgreSQL database is selected only for the short hackathon demo; it is not durable production storage.
+
+
+## 2026-12-17 — Student-owned amount-based budgets
+- The student defines the expense categories and enters the amount they expect to spend in each category for their selected weekly or monthly period. Preset categories are examples only; they are not mandatory allocations.
+- The backend derives proportional allocation shares from the student's planned amounts. If an actual allowance differs from the plan total, the received amount is split proportionally; integer rounding remainder goes to the final category.
+- Students may revise category names, planned amounts and release rules after onboarding. A revised plan applies to the next allowance added; already allocated balances and ledger history are preserved rather than silently redistributed.
+- A category with transaction history cannot be deleted because that would destroy its ledger relationship. It can be renamed and its future planned amount adjusted.
