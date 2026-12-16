@@ -52,6 +52,7 @@ Anthropic is called server-side only. Configure `ANTHROPIC_API_KEY` and optional
 |---|---|---|
 | POST | `/api/sponsor/link` | Sponsor invites a registered student. Body: `{student_email,can_view,can_set_rules}`. |
 | GET | `/api/sponsor/invitations` | Student lists pending sponsor invitations. |
+| GET | `/api/sponsor/invitations/sent` | Sponsor lists invitations awaiting a student response. |
 | POST | `/api/sponsor/invitations/{invite_code}/accept` | Student accepts the invitation. Only the intended student can accept. |
 | GET | `/api/sponsor/links` | Student lists accepted sponsor links and current permissions. |
 | GET | `/api/sponsor/wallets` | Sponsor sees accepted wallets for which `can_view=true`. |
