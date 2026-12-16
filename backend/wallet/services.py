@@ -1,7 +1,7 @@
 """Deterministic money operations. All values are integer minor units."""
 import calendar
 from datetime import timedelta
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.db.models import Sum
 from .models import Envelope, ReleaseRecord, Transaction, Wallet
 
@@ -59,9 +59,12 @@ def release_for_date(wallet):
             if envelope.release_rule == Envelope.ReleaseRule.DAILY and elapsed < days - 1:
                 target = (envelope.period_start_balance * (elapsed + 1)) // days
             due = min(max(0, target - envelope.period_released), max(0, envelope.balance))
-            try:
-                ReleaseRecord.objects.create(envelope=envelope, simulated_date=wallet.simulated_today, amount=due)
-            except IntegrityError:
+            _, created = ReleaseRecord.objects.get_or_create(
+                envelope=envelope,
+                simulated_date=wallet.simulated_today,
+                defaults={"amount": due},
+            )
+            if not created:
                 continue
             if due:
                 envelope.balance -= due
