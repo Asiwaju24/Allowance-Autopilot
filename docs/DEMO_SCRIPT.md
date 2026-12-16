@@ -1,24 +1,30 @@
 # Demo Script
 
-**Target length:** approximately 3 minutes.  
-**Status:** planned; update only after each described flow works in the merged application.
+**Target length:** approximately 3 minutes. Use synthetic seeded accounts and demonstrate only flows verified on the branch being recorded.
 
 | Time | Demo beat | What to show | Proof point |
 |---|---|---|---|
-| 0:00–0:20 | The problem | Explain that students receive money in a lump and may run short before the next allowance. | A relatable student problem. |
-| 0:20–0:45 | Make a plan | Create a student account, choose weekly or monthly, and set envelope shares totalling 100%. | A simple, understandable plan. |
-| 0:45–1:10 | Add allowance | Enter simulated income and show the backend allocation across envelopes. | Every unit is allocated; no rounding loss. |
-| 1:10–1:35 | Let the day pass | Use the clearly labelled demo control to advance the simulated date and show daily availability. | Daily release and rollover behaviour. |
-| 1:35–1:55 | Record spending | Log a spend within availability; demonstrate a blocked over-limit spend and an explicitly logged override if stable. | Spend limits and ledger history. |
-| 1:55–2:20 | See what is ahead | Open the arithmetic forecast and calm nudge. | A useful warning with one clear next step. |
-| 2:20–2:40 | Sponsor view | Show a linked sponsor wallet and permission boundary, if implemented and stable. | Sponsor visibility is controlled. |
-| 2:40–3:00 | Impact and limits | Mention mobile-first accessibility and that hackathon money is simulated. | Honest scope and production boundary. |
+| 0:00–0:20 | The problem | Explain how students receive allowance in lumps and can run short before the next one. | Student money-management problem. |
+| 0:20–0:45 | Student setup | Register or sign in, choose weekly/monthly, create an envelope plan totalling 100%. | Personalised and validated plan. |
+| 0:45–1:05 | AI planning | Describe a typical student's expenses, request a suggestion, review it and apply it before funding. | AI suggestion is validated and student-controlled; fallback remains available. |
+| 1:05–1:25 | Add allowance | Add simulated income and show the split across envelopes. | Integer allocation and rounding remainder. |
+| 1:25–1:45 | Daily release | Advance the simulated date and show daily availability/rollover. | Release engine uses simulated date. |
+| 1:45–2:05 | Spend and ledger | Record a spend, show an over-limit block and explicit override. | Idempotent spend and auditable ledger. |
+| 2:05–2:25 | Forecast and nudge | Show deterministic forecast, then request calm AI wording. | AI never changes numeric forecast. |
+| 2:25–2:50 | Sponsor access | Sign in as sponsor, invite student; accept from student account; show view and release-rule permissions. | Student approval and revocation controls. |
+| 2:50–3:00 | Scope | State that balances are simulated and real payment integrations are future work. | Honest product boundary. |
+
+## Demo accounts
+
+- Student: `demo.student@example.test` / `DemoStudent123!`
+- Sponsor: `demo.sponsor@example.test` / `DemoSponsor123!`
 
 ## Recording checklist
 
+- [ ] Run migrations and `python manage.py seed_demo` twice to confirm repeatability.
 - [ ] Use synthetic demo accounts and data only.
-- [ ] Verify every shown flow against the running backend.
+- [ ] Verify the AI key is configured only on the backend; otherwise demonstrate the visible fallback.
+- [ ] Show the sponsor invitation being accepted by the student before the sponsor views the wallet.
+- [ ] Show that the student can change permissions or revoke access.
+- [ ] Keep the date-advance control visibly labelled as simulated.
 - [ ] Do not show API keys, local environment files or personal data.
-- [ ] Keep the demo control visibly labelled as simulated.
-- [ ] Do not present roadmap items as implemented features.
-- [ ] Record the final video link and submission details when available.
