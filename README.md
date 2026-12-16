@@ -68,7 +68,7 @@ Vite normally serves at http://localhost:5173. API development server: http://12
 - Allocation shares must total 100%; the final envelope absorbs rounding remainder.
 - balance is unreleased money; available_today is released money. Release transfers between these buckets and creates a ledger entry.
 - Every balance movement is atomic and represented in the transaction ledger.
-- Spending above available_today requires an explicit override and flagged ledger entry.
+- Spending above available_today requires an explicit override and flagged ledger entry.\n- Spend requests require an Idempotency-Key header so network retries cannot deduct money twice.
 - Release calculations use simulated_today, not the server clock.
 
 ## Verification
