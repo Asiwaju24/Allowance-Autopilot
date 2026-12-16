@@ -6,6 +6,7 @@ import AIPlanPanel from "../components/AIPlanPanel";
 import TransactionHistoryPanel from "../components/TransactionHistoryPanel";
 import { useAuth } from "../context/AuthContext";
 import { aiApi, walletApi } from "../api/client";
+import { formatMoney, toMinorUnits } from "../utils/money";
 
 const starterPlan = [
   { name: "Feeding", share_percent: 40, release_rule: "daily" },
@@ -14,23 +15,6 @@ const starterPlan = [
   { name: "Books", share_percent: 10, release_rule: "lump" },
   { name: "Miscellaneous", share_percent: 10, release_rule: "daily" },
 ];
-
-function currencyDigits(currency) {
-  return new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
-}
-
-function formatMoney(minorUnits, currency) {
-  const digits = currencyDigits(currency);
-  return new Intl.NumberFormat("en-NG", { style: "currency", currency }).format(minorUnits / (10 ** digits));
-}
-
-function toMinorUnits(value, currency) {
-  const digits = currencyDigits(currency);
-  const [wholePart, fractionPart = ""] = String(value).trim().split(".");
-  if (!/^\d+$/.test(wholePart || "")) return 0;
-  const fraction = (fractionPart + "0".repeat(digits)).slice(0, digits);
-  return (Number(wholePart) * (10 ** digits)) + Number(fraction || 0);
-}
 
 function PageHeading({ eyebrow, title, description }) {
   return (
