@@ -28,6 +28,7 @@ class Envelope(models.Model):
     wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE, related_name="envelopes")
     name = models.CharField(max_length=60)
     share_percent = models.PositiveSmallIntegerField()
+    planned_amount = models.PositiveBigIntegerField(default=0)  # target spend for one wallet period, in minor units
     release_rule = models.CharField(max_length=8, choices=ReleaseRule.choices, default=ReleaseRule.DAILY)
     # balance is funds not yet released; available_today includes rollover.
     balance = models.BigIntegerField(default=0)

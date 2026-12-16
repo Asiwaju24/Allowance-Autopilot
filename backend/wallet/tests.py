@@ -100,6 +100,58 @@ class WalletMoneyRulesTests(APITestCase):
         self.assertEqual(self.transport.balance, 0)
         self.assertEqual(self.transport.available_today, 4000)
 
+    def test_student_budget_amounts_drive_allocation_and_can_be_updated_after_funding(self):
+        self.client.force_authenticate(self.user)
+        response = self.client.put("/api/wallet/envelopes", {
+            "envelopes": [
+                {"id": self.food.id, "name": "Feeding", "planned_amount": 30000, "release_rule": "daily"},
+                {"id": self.transport.id, "name": "Transport", "planned_amount": 10000, "release_rule": "lump"},
+            ]
+        }, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["planned_total"], 40000)
+        self.assertEqual([item["share_percent"] for item in response.data["envelopes"]], [75, 25])
+
+        allocations = allocate_income(self.wallet, 20000, "First allowance")
+        self.assertEqual([amount for _, amount in allocations], [15000, 5000])
+
+        self.food.refresh_from_db()
+        before_balance = self.food.balance
+        before_available = self.food.available_today
+        response = self.client.put("/api/wallet/envelopes", {
+            "envelopes": [
+                {"id": self.food.id, "name": "Feeding", "planned_amount": 50000, "release_rule": "daily"},
+                {"id": self.transport.id, "name": "Transport", "planned_amount": 10000, "release_rule": "lump"},
+            ]
+        }, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.food.refresh_from_db()
+        self.assertEqual(self.food.planned_amount, 50000)
+        self.assertEqual(self.food.balance, before_balance)
+        self.assertEqual(self.food.available_today, before_available)
+        self.assertEqual(self.food.share_percent, 83)
+
+    def test_allowance_split_uses_exact_planned_amount_weights_not_rounded_percentages(self):
+        self.food.planned_amount = 33333
+        self.food.share_percent = 33
+        self.food.save(update_fields=["planned_amount", "share_percent"])
+        self.transport.planned_amount = 66667
+        self.transport.share_percent = 67
+        self.transport.save(update_fields=["planned_amount", "share_percent"])
+        allocations = allocate_income(self.wallet, 10001, "Rounding check")
+        self.assertEqual([amount for _, amount in allocations], [3333, 6668])
+
+    def test_plan_cannot_delete_a_category_with_transaction_history(self):
+        self.client.force_authenticate(self.user)
+        allocate_income(self.wallet, 10000)
+        response = self.client.put("/api/wallet/envelopes", {
+            "envelopes": [
+                {"id": self.food.id, "name": "Food", "planned_amount": 7000, "release_rule": "daily"}
+            ]
+        }, format="json")
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertTrue(Envelope.objects.filter(pk=self.transport.id).exists())
+
     def test_wallet_endpoints_require_authentication(self):
         response = self.client.get("/api/wallet/dashboard")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

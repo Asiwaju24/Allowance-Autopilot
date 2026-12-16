@@ -9,7 +9,7 @@
 - One-to-one owner (student), weekly/monthly period, period_start, simulated_today and currency_code.
 
 ## Envelope
-- Wallet, name, whole-number share_percent, release_rule (daily/lump).
+- Wallet, name, planned_amount (the student's expected spend per selected period, integer minor units), derived whole-number share_percent, release_rule (daily/lump).
 - balance: integer minor units not yet released.
 - available_today: released funds available to spend, including rollover.
 - period_start_balance and period_released support cumulative integer release.
@@ -31,7 +31,7 @@
 
 ## Accounting invariants
 
-1. Envelope shares total 100%; the final envelope receives integer rounding remainder.
+1. Students define category budgets as amounts; the backend derives allocation shares that total 100%, with the final category receiving integer rounding remainder.
 2. Each release transfers money from balance to available_today and creates a ledger transaction.
 3. Daily amounts accumulate; unused amounts roll over within the funding period.
 4. Lump envelopes release their allocation immediately.
