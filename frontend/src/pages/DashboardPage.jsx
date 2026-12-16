@@ -3,6 +3,7 @@ import BrandMark from "../components/BrandMark";
 import LoadingState from "../components/LoadingState";
 import SponsorAccessPanel from "../components/SponsorAccessPanel";
 import AIPlanPanel from "../components/AIPlanPanel";
+import TransactionHistoryPanel from "../components/TransactionHistoryPanel";
 import { useAuth } from "../context/AuthContext";
 import { aiApi, walletApi } from "../api/client";
 
@@ -300,6 +301,7 @@ export default function DashboardPage() {
                 {dashboard.recent_transactions.length ? <div className="mt-4 divide-y divide-slate-100">{dashboard.recent_transactions.map((item) => <div key={item.id} className="flex items-center justify-between gap-4 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{item.note || item.type.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-slate-400">{item.envelope_name} · {item.simulated_date}</p></div><div className="shrink-0 text-right"><p className="text-sm font-semibold tabular-nums text-slate-900">{formatMoney(item.amount, currency)}</p><p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">{item.type.replaceAll("_", " ")}</p></div></div>)}</div> : <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">No activity yet. Add your first allowance to get started.</p>}
               </div>
             </section>
+            <TransactionHistoryPanel currency={currency} envelopes={dashboard.envelopes} />
           </>
         )}
       </main>
