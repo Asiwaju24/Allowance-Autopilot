@@ -27,7 +27,7 @@ Allowance Autopilot helps students make an allowance last by dividing incoming s
 
 ## Technology
 
-Backend: Python 3.11+, Django, Django REST Framework, SimpleJWT, django-cors-headers, python-dotenv and Anthropic SDK. Frontend: React, Vite, Tailwind CSS and React Router. Local database: SQLite.
+Backend: Python 3.11+, Django, Django REST Framework, SimpleJWT, django-cors-headers, python-dotenv and Anthropic SDK. Frontend: React, Vite, Tailwind CSS and React Router. Local database: SQLite. Render deployment: managed PostgreSQL, Gunicorn and WhiteNoise.
 
 ## Local setup (Windows Command Prompt)
 
@@ -65,6 +65,14 @@ Open http://localhost:5173. The Vite API proxy sends `/api` requests to http://1
 
 These accounts and balances are synthetic demo data. Change the passwords before using a shared environment.
 
+## Deploy to Render
+
+A root-level `render.yaml` Blueprint defines the API, PostgreSQL database and React static site. Connect this repository to Render as a Blueprint and apply the resources. The first API deployment runs database migrations and collects static files before starting Gunicorn; an initial deploy hook creates the synthetic demo accounts. No Render Shell access is required.
+
+See [docs/RENDER_DEPLOYMENT.md](docs/RENDER_DEPLOYMENT.md) for the exact deployment steps, health-check URL, migration behaviour and free-tier limitations.
+
+**Important:** running `python manage.py migrate` on your PC changes your local database, not Render's database. Render migrations run on Render using its injected `DATABASE_URL`.
+
 ## Money integrity
 
 - Store money as integer minor units (kobo/cents), never floats.
@@ -86,4 +94,4 @@ GitHub Actions runs backend checks, migration checks, tests, repeatable demo see
 
 ## Limitations
 
-This is a hackathon prototype using simulated money, not a bank account, savings product, payment service or financial institution. Sponsor permissions cover wallet viewing and envelope release rules. AI suggestions are optional and must be reviewed by the student.
+This is a hackathon prototype using simulated money, not a bank account, savings product, payment service or financial institution. Sponsor permissions cover wallet viewing and envelope release rules. AI suggestions are optional and must be reviewed by the student. Render's free PostgreSQL plan is temporary; it is suitable for a short-lived demo, not durable production storage.
