@@ -1,8 +1,8 @@
 """Authenticated wallet, envelope, ledger and forecast endpoints."""
 import calendar
-from datetime import date
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -37,7 +37,7 @@ class WalletCreateView(APIView):
             return Response({"code": "wallet_exists", "message": "You already have a wallet."}, status=409)
         serializer = WalletCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        today = date.today()
+        today = timezone.localdate()
         wallet = Wallet.objects.create(owner=request.user, period=serializer.validated_data["period"],
             currency_code=serializer.validated_data["currency"], period_start=today, simulated_today=today)
         return Response(dashboard_data(wallet), status=status.HTTP_201_CREATED)
