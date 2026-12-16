@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import BrandMark from "../components/BrandMark";
 import LoadingState from "../components/LoadingState";
+import SponsorAccessPanel from "../components/SponsorAccessPanel";
+import AIPlanPanel from "../components/AIPlanPanel";
 import { useAuth } from "../context/AuthContext";
-import { walletApi } from "../api/client";
+import { aiApi, walletApi } from "../api/client";
 
 const starterPlan = [
   { name: "Feeding", share_percent: 40, release_rule: "daily" },
@@ -170,6 +172,8 @@ export default function DashboardPage() {
   const [income, setIncome] = useState("");
   const [incomeNote, setIncomeNote] = useState("Allowance");
   const [spendingEnvelope, setSpendingEnvelope] = useState(null);
+  const [forecastGuidance, setForecastGuidance] = useState(null);
+  const [guidanceBusy, setGuidanceBusy] = useState(false);
 
   async function refresh() {
     setError("");
@@ -240,6 +244,7 @@ export default function DashboardPage() {
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-7 sm:py-10">
         {error && <div role="alert" className="mb-6 flex items-start justify-between gap-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"><span>{error}</span><button onClick={() => setError("")} aria-label="Dismiss error">✕</button></div>}
         {notice && <div role="status" className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</div>}
+        <SponsorAccessPanel />
 
         {setupStage === "wallet" && (
           <><div className="mb-8"><PageHeading eyebrow="LET'S GET YOU STARTED" title="A little structure goes a long way." description="Create your wallet to begin organising your simulated allowance." /></div><WalletSetup onCreated={refresh} busy={busy} setBusy={setBusy} setError={setError} /></>
@@ -253,6 +258,8 @@ export default function DashboardPage() {
               <PageHeading eyebrow="YOUR MONEY, IN VIEW" title="Good to see you." description="A clear picture of what is ready to spend and what is still on its way." />
               <button disabled={busy} onClick={() => withBusy(() => walletApi.advanceDay(), "Your simulated day has moved forward. Today's release is ready.")} className="rounded-xl bg-emerald-950 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-900 disabled:opacity-50">↗ Simulate next day</button>
             </div>
+
+            {!dashboard.plan_locked && <div className="mt-8"><AIPlanPanel currency={currency} busy={busy} canApply onApply={(envelopes) => withBusy(() => walletApi.saveEnvelopes(envelopes), "Your suggested envelope plan has been saved.")} /></div>}
 
             <section className="mt-8 grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
               <div className="overflow-hidden rounded-3xl bg-emerald-950 p-6 text-white shadow-lg shadow-emerald-950/10 sm:p-8">
@@ -283,7 +290,9 @@ export default function DashboardPage() {
               <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
                 <p className="text-[11px] font-bold uppercase tracking-[.18em] text-emerald-800">LOOKING AHEAD</p><h2 className="mt-2 text-lg font-semibold text-slate-950">Your spending forecast</h2>
                 {forecast?.first_to_run_out ? <div className="mt-5 rounded-2xl bg-amber-50 p-4"><p className="text-xs text-amber-800">Based on your spending so far, keep an eye on</p><p className="mt-1 text-xl font-semibold text-amber-950">{forecast.first_to_run_out.name}</p><p className="mt-2 text-sm text-amber-900">At this pace, it may run low in about {forecast.first_to_run_out.estimated_days_until_empty} days.</p></div> : <p className="mt-5 rounded-2xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">Your forecast will become more useful as you record a few transactions. For now, your plan is ready to guide you.</p>}
-                <p className="mt-4 text-[11px] leading-5 text-slate-400">This is a simple arithmetic estimate from your recorded spending, not a guarantee.</p>
+                {forecastGuidance && <div className="mt-4 rounded-2xl bg-emerald-50 p-4"><p className="text-sm leading-6 text-emerald-950">{forecastGuidance.message}</p><p className="mt-2 text-xs leading-5 text-emerald-800">{forecastGuidance.suggestion}</p><p className="mt-2 text-[10px] uppercase tracking-wider text-emerald-700">{forecastGuidance.fallback_used ? "Guidance fallback" : "AI wording"} · Numbers remain calculated by the app</p></div>}
+                <button disabled={guidanceBusy} onClick={async () => { setGuidanceBusy(true); try { setForecastGuidance(await aiApi.forecastWording()); } catch (err) { setError(err.message || "Guidance is temporarily unavailable."); } finally { setGuidanceBusy(false); } }} className="mt-4 rounded-xl border border-emerald-900/20 px-4 py-2.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-50">{guidanceBusy ? "Preparing guidance…" : "Get a calm AI nudge"}</button>
+                <p className="mt-3 text-[11px] leading-5 text-slate-400">The forecast numbers are deterministic arithmetic. AI only helps explain them.</p>
               </div>
 
               <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
