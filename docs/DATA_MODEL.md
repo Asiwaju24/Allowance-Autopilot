@@ -31,7 +31,7 @@ Initial assumption: one wallet per student.
 - type: income_allocation, release, spend or override_spend.
 - amount: positive integer minor units; type determines accounting effect.
 - created_at and simulated_date: real timestamp and wallet-controlled event date.
-- note: optional context.
+- note: optional context.\n- idempotency_key and request_fingerprint: prevent duplicate spend requests and reject reuse with a different payload.
 
 ## ReleaseRecord
 - envelope and simulated_date: unique pair guarding against duplicate daily releases.
