@@ -57,6 +57,6 @@ Anthropic is called server-side only. Configure `ANTHROPIC_API_KEY` and optional
 | GET | `/api/sponsor/wallets` | Sponsor sees accepted wallets for which `can_view=true`. |
 | PUT | `/api/sponsor/links/{link_id}/permissions` | Student controls `can_view` and `can_set_rules`. Rule management requires view permission. |
 | PUT | `/api/sponsor/wallets/{wallet_id}/rules` | Sponsor with `can_set_rules=true` changes envelope `release_rule`. Body: `{envelopes:[{envelope_id,release_rule}]}`. |
-| DELETE | `/api/sponsor/links/{link_id}` | Either party revokes an accepted link. |
+| DELETE | `/api/sponsor/links/{link_id}` | Either party can decline a pending invitation or revoke an accepted link. |
 
 Sponsors cannot spend from a student's wallet, change allocations, add income or see an unlinked wallet. A pending invitation exposes no wallet data.
