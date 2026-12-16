@@ -8,6 +8,7 @@ import { formatMoney } from "../utils/money";
 export default function SponsorDashboardPage() {
   const { user, logout } = useAuth();
   const [links, setLinks] = useState([]);
+  const [pending, setPending] = useState([]);
   const [email, setEmail] = useState("");
   const [canView, setCanView] = useState(true);
   const [canSetRules, setCanSetRules] = useState(false);
@@ -20,8 +21,9 @@ export default function SponsorDashboardPage() {
   async function load() {
     setError("");
     try {
-      const data = await sponsorApi.wallets();
+      const [data, invitations] = await Promise.all([sponsorApi.wallets(), sponsorApi.sentInvitations()]);
       setLinks(data);
+      setPending(invitations);
       setDrafts((old) => {
         const next = { ...old };
         data.forEach((link) => {
@@ -68,11 +70,12 @@ export default function SponsorDashboardPage() {
   }
 
   async function revoke(link) {
-    if (!window.confirm(`Remove access to ${link.student_email}'s wallet?`)) return;
+    const prompt = link.status === "pending" ? `Cancel the invitation sent to ${link.student_email}?` : `Remove access to ${link.student_email}'s wallet?`;
+    if (!window.confirm(prompt)) return;
     setBusy(true); setError(""); setNotice("");
     try {
       await sponsorApi.revoke(link.id);
-      setNotice("Sponsor access has been removed.");
+      setNotice(link.status === "pending" ? "Invitation cancelled." : "Sponsor access has been removed.");
       await load();
     } catch (err) { setError(err.message || "We couldn't remove access."); }
     finally { setBusy(false); }
@@ -108,6 +111,10 @@ export default function SponsorDashboardPage() {
 
           <section className="space-y-4">
             <div className="flex items-end justify-between"><div><p className="text-[11px] font-bold uppercase tracking-[.18em] text-emerald-800">CONNECTED STUDENTS</p><h2 className="mt-2 text-xl font-semibold text-slate-950">Shared wallets</h2></div><span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-500">{links.length} links</span></div>
+            {pending.length > 0 && <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Awaiting student response</p>
+              {pending.map((invite) => <div key={invite.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4"><div><p className="text-sm font-semibold text-amber-950">{invite.student_email}</p><p className="mt-1 text-xs text-amber-800">Invitation sent · Waiting for acceptance</p></div><button disabled={busy} onClick={() => revoke(invite)} className="rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-900">Cancel invitation</button></div>)}
+            </div>}
             {links.length === 0 && <div className="rounded-3xl border border-dashed border-slate-300 bg-white/70 p-8 text-center"><p className="font-semibold text-slate-800">No shared wallets yet</p><p className="mt-2 text-sm text-slate-500">Create an invitation. The student will see it in their account and decide whether to accept.</p></div>}
             {links.map((link) => (
               <article key={link.id} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
