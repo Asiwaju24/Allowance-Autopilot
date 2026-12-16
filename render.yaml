@@ -21,6 +21,8 @@ services:
     # the Render DATABASE_URL at startup, before accepting requests.
     startCommand: python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --timeout 120
     healthCheckPath: /api/health/
+    # Seed synthetic demo accounts once, after the first successful deploy.
+    initialDeployHook: python manage.py seed_demo
     autoDeployTrigger: commit
     envVars:
       - key: PYTHON_VERSION
@@ -42,8 +44,6 @@ services:
         fromDatabase:
           name: allowance-autopilot-db-ryze26
           property: connectionString
-      - key: ANTHROPIC_API_KEY
-        sync: false
       - key: ANTHROPIC_MODEL
         value: claude-sonnet-4-20250514
 
