@@ -8,13 +8,10 @@ import { useAuth } from "../context/AuthContext";
 import { aiApi, walletApi } from "../api/client";
 import { formatMoney, toMinorUnits } from "../utils/money";
 
-const starterPlan = [
-  { name: "Feeding", share_percent: 40, release_rule: "daily" },
-  { name: "Transport", share_percent: 25, release_rule: "daily" },
-  { name: "Data & Airtime", share_percent: 15, release_rule: "lump" },
-  { name: "Books", share_percent: 10, release_rule: "lump" },
-  { name: "Miscellaneous", share_percent: 10, release_rule: "daily" },
-];
+function minorToInput(value, currency) {
+  const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+  return (Number(value || 0) / (10 ** digits)).toFixed(digits);
+}
 
 function PageHeading({ eyebrow, title, description }) {
   return (
@@ -69,41 +66,98 @@ function WalletSetup({ onCreated, busy, setBusy, setError }) {
   );
 }
 
-function EnvelopeSetup({ onSaved, busy, setBusy, setError }) {
-  const [plan, setPlan] = useState(starterPlan);
-  const total = useMemo(() => plan.reduce((sum, item) => sum + Number(item.share_percent || 0), 0), [plan]);
+function EnvelopeSetup({ onSaved, busy, setBusy, setError, currency = "NGN", initialPlan = [], onCancel }) {
+  const [plan, setPlan] = useState(() => initialPlan.length
+    ? initialPlan.map((item) => ({ id: item.id, name: item.name, amount: minorToInput(item.planned_amount, currency), release_rule: item.release_rule }))
+    : [{ name: "", amount: "", release_rule: "daily" }]);
+  const total = useMemo(() => plan.reduce((sum, item) => sum + toMinorUnits(item.amount, currency), 0), [plan, currency]);
+  const valid = plan.length > 0 && plan.every((item) => item.name.trim() && toMinorUnits(item.amount, currency) > 0)
+    && new Set(plan.map((item) => item.name.trim().toLowerCase())).size === plan.length;
+
   function update(index, key, value) {
-    setPlan((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: key === "share_percent" ? value : value } : item));
+    setPlan((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item));
   }
+
+  function addCategory(name = "") {
+    setPlan((current) => [...current, { name, amount: "", release_rule: "daily" }]);
+  }
+
   async function submit(event) {
     event.preventDefault();
-    if (total !== 100) return;
+    if (!valid) return;
     setBusy(true);
     setError("");
-    try { await walletApi.saveEnvelopes(plan.map((item) => ({ ...item, share_percent: Number(item.share_percent) }))); await onSaved(); }
-    catch (err) { setError(err.message); }
-    finally { setBusy(false); }
+    try {
+      await walletApi.saveEnvelopes(plan.map((item) => ({
+        ...(item.id ? { id: item.id } : {}),
+        name: item.name.trim(),
+        planned_amount: toMinorUnits(item.amount, currency),
+        release_rule: item.release_rule,
+      })));
+      await onSaved();
+    } catch (err) {
+      setError(err.message || "Your plan could not be saved.");
+    } finally {
+      setBusy(false);
+    }
   }
+
   return (
-    <div className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
+    <div className="rounded-3xl border border-emerald-900/10 bg-white p-5 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div><p className="text-[11px] font-bold uppercase tracking-[.2em] text-emerald-800">YOUR MONEY, WITH A PLAN</p><h2 className="mt-2 text-xl font-semibold text-slate-950">Give every envelope a share.</h2><p className="mt-2 text-sm text-slate-500">Set the percentage for each area. Together, they must add up to 100%.</p></div>
-        <div className={`rounded-2xl px-4 py-3 text-right ${total === 100 ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-800"}`}><p className="text-2xl font-semibold tabular-nums">{total}%</p><p className="text-[10px] font-bold uppercase tracking-wider">Allocated</p></div>
+        <div className="max-w-xl">
+          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-800">{initialPlan.length ? "YOUR BUDGET · EDIT ANYTIME" : "BUILD YOUR OWN BUDGET"}</p>
+          <h2 className="mt-2 text-xl font-semibold tracking-tight text-slate-950">{initialPlan.length ? "Adjust your spending plan" : "What do you spend money on?"}</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-500">Add the things you actually spend on and enter what each one costs for your {initialPlan.length ? "current" : "chosen"} allowance period. These are your estimates — you decide the amounts.</p>
+        </div>
+        <div className="min-w-[132px] rounded-2xl bg-emerald-50 px-4 py-3 text-right">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Your plan total</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums text-emerald-950">{formatMoney(total, currency)}</p>
+        </div>
       </div>
-      <form onSubmit={submit} className="mt-7">
+
+      <form onSubmit={submit} className="mt-6">
         <div className="space-y-3">
           {plan.map((item, index) => (
-            <div key={index} className="grid gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:grid-cols-[1fr_110px_140px] sm:items-end">
-              <div><label htmlFor={`envelope-name-${index}`} className="mb-2 block text-xs font-semibold text-slate-600">Envelope name</label><input id={`envelope-name-${index}`} value={item.name} onChange={(event) => update(index, "name", event.target.value)} required maxLength={60} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm" /></div>
-              <div><label htmlFor={`envelope-share-${index}`} className="mb-2 block text-xs font-semibold text-slate-600">Share (%)</label><input id={`envelope-share-${index}`} type="number" min="0" max="100" step="1" value={item.share_percent} onChange={(event) => update(index, "share_percent", event.target.value)} required className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm tabular-nums" /></div>
-              <div><label htmlFor={`envelope-rule-${index}`} className="mb-2 block text-xs font-semibold text-slate-600">Release style</label><select id={`envelope-rule-${index}`} value={item.release_rule} onChange={(event) => update(index, "release_rule", event.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm"><option value="daily">Daily release</option><option value="lump">All at once</option></select></div>
+            <div key={item.id || `new-${index}`} className="rounded-2xl border border-slate-200 bg-[#fbfcf9] p-4">
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(130px,.7fr)_minmax(135px,.65fr)_auto] sm:items-end">
+                <div className="min-w-0">
+                  <label htmlFor={`budget-name-${index}`} className="mb-2 block text-xs font-semibold text-slate-600">What is this expense for?</label>
+                  <input id={`budget-name-${index}`} value={item.name} onChange={(event) => update(index, "name", event.target.value)} required maxLength={60} placeholder="e.g. Feeding" className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm outline-none focus:border-emerald-700" />
+                </div>
+                <div>
+                  <label htmlFor={`budget-amount-${index}`} className="mb-2 block text-xs font-semibold text-slate-600">How much per period?</label>
+                  <input id={`budget-amount-${index}`} type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => update(index, "amount", event.target.value)} required placeholder="0.00" className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm tabular-nums outline-none focus:border-emerald-700" />
+                </div>
+                <div>
+                  <label htmlFor={`budget-release-${index}`} className="mb-2 block text-xs font-semibold text-slate-600">How should it be released?</label>
+                  <select id={`budget-release-${index}`} value={item.release_rule} onChange={(event) => update(index, "release_rule", event.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-emerald-700"><option value="daily">A little each day</option><option value="lump">All at once</option></select>
+                </div>
+                <button type="button" onClick={() => setPlan((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={plan.length === 1} aria-label={`Remove ${item.name || "expense"}`} className="min-h-11 rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-30">Remove</button>
+              </div>
             </div>
           ))}
         </div>
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-xs text-slate-500">Daily amounts roll over when you do not spend them.</p>
-          <button disabled={busy || total !== 100} className="rounded-xl bg-emerald-950 px-6 py-3 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-40">{busy ? "Saving plan…" : "Save envelope plan"}</button>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => addCategory()} className="min-h-10 rounded-xl border border-dashed border-emerald-800/40 px-4 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-50">＋ Add another expense</button>
+          <span className="text-[11px] text-slate-400">Examples:</span>
+          {["Feeding", "Transport", "Data", "Books", "Accommodation", "Miscellaneous"].map((name) => (
+            <button key={name} type="button" onClick={() => addCategory(name)} className="min-h-8 rounded-full bg-slate-100 px-3 py-1.5 text-[10px] font-medium text-slate-600 hover:bg-slate-200">{name}</button>
+          ))}
         </div>
+
+        <div className="mt-6 rounded-2xl bg-[#f3f6ef] p-4">
+          <p className="text-xs font-semibold text-slate-800">How your plan works</p>
+          <p className="mt-1 text-xs leading-5 text-slate-600">Your category amounts set the proportions for each allowance. If the money you receive is different from your plan total, we scale the allocations fairly. Unspent daily releases roll over.</p>
+          {initialPlan.length > 0 && <p className="mt-2 text-xs leading-5 text-slate-600">Changes update your plan for the next allowance you add. Money already released or allocated stays in its current category, so your transaction history remains accurate.</p>}
+        </div>
+
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          {onCancel && <button type="button" onClick={onCancel} className="min-h-11 rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600">Cancel</button>}
+          <button disabled={busy || !valid} className="min-h-11 rounded-xl bg-emerald-950 px-6 py-3 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-40">{busy ? "Saving your plan…" : initialPlan.length ? "Save my updated plan" : "Save my spending plan"}</button>
+        </div>
+        {!valid && <p className="mt-3 text-xs text-amber-700">Give every expense a name and a positive amount. Each category name must be unique.</p>}
       </form>
     </div>
   );
