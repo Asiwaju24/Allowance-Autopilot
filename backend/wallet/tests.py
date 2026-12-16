@@ -82,16 +82,17 @@ class WalletMoneyRulesTests(APITestCase):
         allocate_income(self.wallet, 7000, "First allowance")
         self.wallet.refresh_from_db()
         self.food.refresh_from_db()
-        previous_available = self.food.available_today
         advance_day(self.wallet)
         self.wallet.refresh_from_db()
+        self.food.refresh_from_db()
+        available_before_new_income = self.food.available_today
         before_new_income = self.wallet.simulated_today
         allocate_income(self.wallet, 14000, "Second allowance")
         self.wallet.refresh_from_db()
         self.food.refresh_from_db()
         self.assertEqual(self.wallet.period_start, before_new_income)
-        self.assertEqual(self.food.period_released, self.food.available_today - previous_available)
-        self.assertGreaterEqual(self.food.available_today, previous_available)
+        self.assertEqual(self.food.period_released, self.food.available_today - available_before_new_income)
+        self.assertGreaterEqual(self.food.available_today, available_before_new_income)
 
     def test_lump_envelope_is_available_immediately(self):
         allocate_income(self.wallet, 10000)
