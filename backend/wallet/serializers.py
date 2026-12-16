@@ -45,9 +45,14 @@ class SpendSerializer(serializers.Serializer):
 
 
 class EnvelopeSerializer(serializers.ModelSerializer):
+    has_transactions = serializers.SerializerMethodField()
+
+    def get_has_transactions(self, obj):
+        return obj.transactions.exists()
+
     class Meta:
         model = Envelope
-        fields = ("id", "name", "planned_amount", "share_percent", "release_rule", "balance", "available_today")
+        fields = ("id", "name", "planned_amount", "share_percent", "release_rule", "balance", "available_today", "has_transactions")
 
 
 class TransactionSerializer(serializers.ModelSerializer):
