@@ -5,7 +5,7 @@ Base path: `/api`. Endpoints do not require a trailing slash. Requests and respo
 ## Common rules
 
 - Money is a positive integer in the currency's minor unit (NGN kobo, USD cents). Never send decimal amounts.
-- Envelope percentages are whole integers totalling exactly 100.
+- Students submit a planned amount for each category in integer minor units. The backend derives whole-number allocation shares from those amounts; the final category absorbs rounding so shares total 100.
 - Dates use `YYYY-MM-DD`.
 - Errors use `{ code, message, fields? }`.
 - The backend owns balances, releases, simulated dates and numeric forecasts.
@@ -27,7 +27,7 @@ Auth responses include `user: {id,email,role}`, `access` and `refresh`.
 | Method | Endpoint | Purpose |
 |---|---|---|
 | POST | `/api/wallet` | Create one weekly/monthly wallet. Body: `{period,currency}`. |
-| GET | `/api/wallet/dashboard` | Wallet summary, envelope balances, plan_locked, days remaining and latest transactions. |
+| GET | `/api/wallet/dashboard` | Wallet summary, planned budget total, envelope balances, days remaining and latest transactions. |
 | PUT | `/api/wallet/envelopes` | Create or edit the student's category budget at any time. Body: `{envelopes:[{id?,name,planned_amount,release_rule}]}`. `planned_amount` is the student's expected spend for that category during the selected week/month, in minor units. |
 | POST | `/api/wallet/income` | Add simulated allowance received. Body: `{amount,note}`; starts a new funding period and splits the actual amount in proportion to the student's planned category amounts. If actual allowance differs from the plan total, allocations scale proportionally. |
 | POST | `/api/envelopes/{id}/spend` | Record spend. Body: `{amount,note,override}`; requires an `Idempotency-Key` header. |
