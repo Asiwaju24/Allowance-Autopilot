@@ -20,8 +20,8 @@ export function AuthProvider({ children }) {
     setUser(session.user);
   }
 
-  async function register(email, password) {
-    const session = await authApi.register({ email, password, role: "student" });
+  async function register(email, password, role = "student") {
+    const session = await authApi.register({ email, password, role });
     saveSession(session);
     setUser(session.user);
   }
