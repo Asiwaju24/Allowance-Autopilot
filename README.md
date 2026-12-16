@@ -8,7 +8,7 @@ Allowance Autopilot helps students make an allowance last by dividing incoming s
 
 - Student and sponsor registration/login with JWT authentication.
 - One weekly or monthly wallet per student.
-- Student-defined weekly/monthly budgets: students choose their own expense categories and enter the amount each category costs.
+- Student-defined weekly/monthly budgets: students choose their own expense categories and enter the amount each category costs; they can revise the plan as prices change.
 - Allocation shares are derived from those amounts; if actual allowance differs from the plan total, it is split proportionally.
 - Integer-minor-unit income allocation; the final envelope receives any rounding remainder.
 - Daily drip and immediate lump release, simulated-day advancement and rollover.
