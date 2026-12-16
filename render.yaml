@@ -17,12 +17,10 @@ services:
     branch: main
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    # Free web services do not support preDeployCommand. Run migrations against
-    # the Render DATABASE_URL at startup, before accepting requests.
-    startCommand: python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --timeout 120
+    # Migrate, idempotently ensure demo accounts/data, then collect static files.
+    # This runs on every start, so it also repairs a missed initial seed hook.
+    startCommand: python manage.py migrate --noinput && python manage.py seed_demo && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --timeout 120
     healthCheckPath: /api/health/
-    # Seed synthetic demo accounts once, after the first successful deploy.
-    initialDeployHook: python manage.py seed_demo
     autoDeployTrigger: checksPass
     envVars:
       - key: PYTHON_VERSION
