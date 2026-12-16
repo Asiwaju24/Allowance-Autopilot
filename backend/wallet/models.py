@@ -60,11 +60,13 @@ class Transaction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     simulated_date = models.DateField()
     note = models.CharField(max_length=180, blank=True)
+    idempotency_key = models.CharField(max_length=64, null=True, blank=True)
 
     class Meta:
         ordering = ("-created_at", "-id")
         constraints = [
             models.CheckConstraint(condition=Q(amount__gt=0), name="transaction_amount_positive"),
+            models.UniqueConstraint(fields=("envelope", "idempotency_key"), condition=Q(idempotency_key__isnull=False), name="unique_envelope_spend_idempotency"),
         ]
 
 
