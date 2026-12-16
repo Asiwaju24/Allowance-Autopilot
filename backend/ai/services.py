@@ -30,7 +30,7 @@ def _ask_anthropic(system_prompt, user_payload, max_tokens=450):
         return None
     client = Anthropic(api_key=api_key, timeout=12.0, max_retries=0)
     response = client.messages.create(
-        model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-20250514"),
+        model=os.getenv("ANTHROPIC_MODEL") or "claude-sonnet-4-20250514",
         max_tokens=max_tokens,
         system=system_prompt,
         messages=[{"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)}],
