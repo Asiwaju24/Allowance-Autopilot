@@ -19,5 +19,5 @@
 - Two-bucket accounting: Envelope.balance is unreleased funds; available_today is released funds available to spend. A release transfers funds between buckets and creates a release transaction; it is not new money.
 - A unique envelope/date release record guards against duplicate releases. When new income starts a period on the same simulated date, only the guard records are reset; permanent transaction history remains.
 - Daily releases use cumulative integer targets based on period-start allocation; the final day releases the remainder.
-- Authentication returns SimpleJWT access and refresh tokens in JSON; protected routes accept bearer access tokens.
+- Authentication returns SimpleJWT access and refresh tokens in JSON; protected routes accept bearer access tokens.\n- Spend requests require an Idempotency-Key header. The key and a request fingerprint are persisted on the transaction so retries cannot deduct funds twice.
 - Core student auth, wallet setup, envelope plan, income allocation, release, simulated-day advancement, spend/override, ledger and deterministic forecast are the priority. Sponsor and AI extras are deferred until the core is verified.
