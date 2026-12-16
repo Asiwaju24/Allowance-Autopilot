@@ -1,75 +1,62 @@
 # API Contract
 
-**Status:** Core student wallet endpoints are implemented on the backend feature branch; sponsor and AI endpoints remain planned. This file is the source of truth for endpoint paths and payloads.
+Base path: `/api`. Endpoints do not require a trailing slash. Requests and responses use JSON. Protected routes use SimpleJWT bearer access tokens. Registration and login return access and refresh tokens in JSON.
 
-Base path: /api. Endpoints are called without a trailing slash. Requests and responses use JSON. Protected routes use SimpleJWT bearer access tokens. Registration and login return access and refresh tokens in JSON.
+## Common rules
 
-## Common conventions
-
-- Money amounts are positive integers in the wallet currency's minor unit (kobo for NGN). Never send decimal amounts.
-- Envelope percentages are whole integers and must total exactly 100.
-- Dates use YYYY-MM-DD.
-- Errors use { code, message, fields }, with fields allowed to be empty.
-- The backend owns balances, release calculations, dates and forecasts. The client displays returned values only.
-- Students can access only their own wallet and transactions.
+- Money is a positive integer in the currency's minor unit (NGN kobo, USD cents). Never send decimal amounts.
+- Envelope percentages are whole integers totalling exactly 100.
+- Dates use `YYYY-MM-DD`.
+- Errors use `{ code, message, fields? }`.
+- The backend owns balances, releases, simulated dates and numeric forecasts.
+- Students can access only their own wallet. Sponsors can access only accepted links with the relevant permission.
+- All sponsor access is student-approved and can be revoked by either party.
 
 ## Authentication
 
-### POST /api/auth/register
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/register` | Create student or sponsor account. Body: `{email,password,role}`. |
+| POST | `/api/auth/login` | Authenticate. Body: `{email,password}`. |
+| POST | `/api/auth/refresh` | Refresh access token. Body: `{refresh}`. |
 
-Request: { email, password, role } where role is student or sponsor.
-Response 201: { user: { id, email, role }, access, refresh }.
+Auth responses include `user: {id,email,role}`, `access` and `refresh`.
 
-### POST /api/auth/login
+## Student wallet
 
-Request: { email, password }.
-Response 200: same user/access/refresh shape as registration.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/wallet` | Create one weekly/monthly wallet. Body: `{period,currency}`. |
+| GET | `/api/wallet/dashboard` | Wallet summary, envelope balances, plan_locked, days remaining and latest transactions. |
+| PUT | `/api/wallet/envelopes` | Replace the plan before first income. Body: `{envelopes:[{name,share_percent,release_rule}]}`. Shares must total 100. |
+| POST | `/api/wallet/income` | Add simulated income. Body: `{amount,note}`; starts a new funding period and returns allocations. |
+| POST | `/api/envelopes/{id}/spend` | Record spend. Body: `{amount,note,override}`; requires an `Idempotency-Key` header. |
+| GET | `/api/transactions?envelope={id}` | Latest 100 ledger entries, optionally filtered. |
+| POST | `/api/dev/advance-day` | Advance the simulated date by one day and process releases. |
+| GET | `/api/wallet/forecast` | Deterministic arithmetic forecast; AI does not calculate numeric values. |
 
-### POST /api/auth/refresh
+Spending above `available_today` is blocked unless `override=true`. Overrides are marked in the ledger. Repeating the same idempotency key and payload returns the original transaction; reusing it with another payload is rejected.
 
-Request: { refresh }.
-Response 200: { access }.
+## AI assistance
 
-## Wallet
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/ai/plan` | Body: `{description}`. Returns validated suggested envelopes, total share and provider/fallback status. Does not modify the wallet. |
+| POST | `/api/ai/forecast-wording` | Uses the authenticated student's deterministic forecast and returns a calm message plus one practical suggestion. |
 
-### POST /api/wallet
+Anthropic is called server-side only. Configure `ANTHROPIC_API_KEY` and optionally `ANTHROPIC_MODEL`. If the key is missing, the service times out, or output fails validation, a safe local fallback is returned. AI never moves money or changes forecast numbers.
 
-Creates the authenticated student's wallet. Request: { period: weekly|monthly, currency: NGN }. Response 201 includes wallet ID, period, period start, simulated date, currency code, envelopes and recent transactions.
+## Sponsor access
 
-### GET /api/wallet/dashboard
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/sponsor/link` | Sponsor invites a registered student. Body: `{student_email,can_view,can_set_rules}`. |
+| GET | `/api/sponsor/invitations` | Student lists pending sponsor invitations. |
+| POST | `/api/sponsor/invitations/{invite_code}/accept` | Student accepts the invitation. Only the intended student can accept. |
+| GET | `/api/sponsor/links` | Student lists accepted sponsor links and current permissions. |
+| GET | `/api/sponsor/wallets` | Sponsor sees accepted wallets for which `can_view=true`. |
+| PUT | `/api/sponsor/links/{link_id}/permissions` | Student controls `can_view` and `can_set_rules`. Rule management requires view permission. |
+| PUT | `/api/sponsor/wallets/{wallet_id}/rules` | Sponsor with `can_set_rules=true` changes envelope `release_rule`. Body: `{envelopes:[{envelope_id,release_rule}]}`. |
+| DELETE | `/api/sponsor/links/{link_id}` | Either party revokes an accepted link. |
 
-Returns wallet summary, envelope balances, available-today amounts, days remaining and recent transactions. Money values are integer minor units. Returns 404 until a wallet exists.
-
-### PUT /api/wallet/envelopes
-
-Replaces the complete envelope plan before any income has been added. Each item has name, share_percent and release_rule (daily or lump). Names must be unique and shares must total exactly 100. Response 200 returns the saved envelopes and total share.
-
-### POST /api/wallet/income
-
-Request: { amount, note }. Amount is a positive integer in minor units. Allocates income according to the envelope shares and starts a new period. Response 201 returns per-envelope allocations and the updated dashboard.
-
-## Spending and ledger
-
-### POST /api/envelopes/{id}/spend
-
-Request: { amount, note, override }. The request must also include an Idempotency-Key header (unique per intended spend). Repeating the same key and payload returns the original transaction without deducting again; reusing a key with a different payload is rejected. Spending above available_today is rejected unless override is true. An above-limit override creates an override_spend transaction and may make available_today negative.
-
-### GET /api/transactions?envelope={id}
-
-Returns up to the latest 100 ledger entries belonging to the authenticated student's wallet.
-
-## Demo control and forecast
-
-### POST /api/dev/advance-day
-
-Advances simulated_today by one day and processes releases. Response 200 returns the updated dashboard.
-
-### GET /api/wallet/forecast
-
-Returns deterministic Python forecast values, including estimated days until each envelope is exhausted and the first envelope predicted to run out. AI does not generate or change forecast numbers.
-
-## Planned, not yet implemented
-
-- POST /api/ai/plan: server-side Anthropic plan suggestion with validated fallback.
-- POST /api/sponsor/link, GET /api/sponsor/wallets, PUT /api/sponsor/wallets/{id}/rules: sponsor linking and permissions.
-- Transaction pagination beyond the first 100 records.
+Sponsors cannot spend from a student's wallet, change allocations, add income or see an unlinked wallet. A pending invitation exposes no wallet data.
