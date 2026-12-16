@@ -24,7 +24,7 @@ def dashboard_data(wallet):
         "id": wallet.id, "period": wallet.period, "period_start": wallet.period_start.isoformat(),
         "simulated_today": wallet.simulated_today.isoformat(), "currency_code": wallet.currency_code,
         "days_remaining": max(0, period_days - elapsed - 1),
-        "plan_locked": wallet.envelopes.filter(transactions__isnull=False).exists(),
+        "plan_locked": False, "planned_total": sum(item.planned_amount for item in envelopes),
         "envelopes": EnvelopeSerializer(envelopes, many=True).data,
         "recent_transactions": TransactionSerializer(transactions, many=True).data,
     }
@@ -59,12 +59,49 @@ class EnvelopePlanView(APIView):
             return Response({"code": "wallet_not_found", "message": "Create your wallet first."}, status=404)
         serializer = EnvelopePlanSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        if wallet.envelopes.filter(transactions__isnull=False).exists():
-            return Response({"code": "plan_locked", "message": "Your envelope plan cannot be replaced after money has been added."}, status=409)
+        submitted = serializer.validated_data["envelopes"]
+        total = sum(item["planned_amount"] for item in submitted)
+        # Derive allocation shares from the student's actual budget amounts.
+        # The final category absorbs rounding so percentages always total 100.
+        remaining_percent = 100
+        normalized = []
+        for index, item in enumerate(submitted):
+            share = remaining_percent if index == len(submitted) - 1 else (item["planned_amount"] * 100) // total
+            remaining_percent -= share
+            normalized.append({**item, "share_percent": share})
+
         with transaction.atomic():
-            wallet.envelopes.all().delete()
-            Envelope.objects.bulk_create([Envelope(wallet=wallet, **item) for item in serializer.validated_data["envelopes"]])
-        return Response({"envelopes": EnvelopeSerializer(wallet.envelopes.all(), many=True).data, "total_share_percent": 100})
+            existing = {item.id: item for item in wallet.envelopes.select_for_update()}
+            retained_ids = set()
+            for item in normalized:
+                envelope_id = item.pop("id", None)
+                if envelope_id is not None:
+                    envelope = existing.get(envelope_id)
+                    if envelope is None:
+                        return Response({"code": "invalid_envelope", "message": "That category does not belong to your wallet."}, status=400)
+                    envelope.name = item["name"]
+                    envelope.planned_amount = item["planned_amount"]
+                    envelope.share_percent = item["share_percent"]
+                    envelope.release_rule = item["release_rule"]
+                    envelope.save(update_fields=["name", "planned_amount", "share_percent", "release_rule"])
+                    retained_ids.add(envelope.id)
+                else:
+                    envelope = Envelope.objects.create(wallet=wallet, **item)
+                    retained_ids.add(envelope.id)
+
+            for envelope_id, envelope in existing.items():
+                if envelope_id not in retained_ids:
+                    if envelope.transactions.exists():
+                        return Response({"code": "category_has_history", "message": f"{envelope.name} has transaction history and cannot be removed. You can rename it or set its planned amount to a minimal value."}, status=409)
+                    envelope.delete()
+
+        envelopes = wallet.envelopes.all()
+        return Response({
+            "envelopes": EnvelopeSerializer(envelopes, many=True).data,
+            "planned_total": sum(item.planned_amount for item in envelopes),
+            "total_share_percent": sum(item.share_percent for item in envelopes),
+            "changes_apply_to": "next_income",
+        })
 
 
 class IncomeView(APIView):
