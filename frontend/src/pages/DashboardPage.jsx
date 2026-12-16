@@ -307,7 +307,7 @@ export default function DashboardPage() {
         )}
         {setupStage === "envelopes" && (
           <section className="mx-auto max-w-3xl pt-5">
-            <div className="mb-6"><PageHeading eyebrow="STEP 2 · YOUR SPENDING PLAN" title="Give every naira a place." description="Choose where your allowance should go. Your percentages must add up to 100%." /></div>
+            <div className="mb-6"><PageHeading eyebrow="STEP 2 · YOUR SPENDING PLAN" title="Give every naira a place." description="Add the expenses that matter to you and enter how much each one costs for your chosen allowance period." /></div>
             <EnvelopeSetup onSaved={refresh} busy={busy} setBusy={setBusy} setError={setError} currency={dashboard?.currency_code || "NGN"} />
           </section>
         )}
