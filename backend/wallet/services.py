@@ -1,5 +1,6 @@
 """Deterministic money operations. All values are integer minor units."""
 import calendar
+import hashlib
 from datetime import timedelta
 from django.db import transaction
 from django.db.models import Sum
@@ -85,11 +86,22 @@ def advance_day(wallet):
     return locked_wallet
 
 
-def spend(envelope, amount, note="", override=False):
+def spend(envelope, amount, note="", override=False, idempotency_key=None):
     if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
         raise ValueError("Spend amount must be a positive integer in minor units.")
+    if not idempotency_key or len(idempotency_key) > 64:
+        raise ValueError("A valid Idempotency-Key header is required for each spend.")
+    normalized_note = note[:180]
+    fingerprint = hashlib.sha256(
+        f"{amount}:{normalized_note}:{bool(override)}".encode("utf-8")
+    ).hexdigest()
     with transaction.atomic():
         envelope = Envelope.objects.select_for_update().select_related("wallet").get(pk=envelope.pk)
+        existing = Transaction.objects.filter(envelope=envelope, idempotency_key=idempotency_key).first()
+        if existing:
+            if existing.request_fingerprint != fingerprint:
+                raise ValueError("This Idempotency-Key was already used for a different spend.")
+            return existing
         was_over_limit = amount > envelope.available_today
         if was_over_limit and not override:
             raise ValueError("This spend is above the amount available today. Confirm an override to continue.")
@@ -98,7 +110,8 @@ def spend(envelope, amount, note="", override=False):
         return Transaction.objects.create(
             envelope=envelope,
             type=Transaction.Type.OVERRIDE_SPEND if was_over_limit else Transaction.Type.SPEND,
-            amount=amount, simulated_date=envelope.wallet.simulated_today, note=note[:180],
+            amount=amount, simulated_date=envelope.wallet.simulated_today, note=normalized_note,
+            idempotency_key=idempotency_key, request_fingerprint=fingerprint,
         )
 
 
