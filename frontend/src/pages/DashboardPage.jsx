@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import BrandMark from "../components/BrandMark";
 import LoadingState from "../components/LoadingState";
 import SponsorAccessPanel from "../components/SponsorAccessPanel";
-import AIPlanPanel from "../components/AIPlanPanel";
 import TransactionHistoryPanel from "../components/TransactionHistoryPanel";
 import { useAuth } from "../context/AuthContext";
 import { aiApi, walletApi } from "../api/client";
@@ -219,6 +218,7 @@ export default function DashboardPage() {
   const [spendingEnvelope, setSpendingEnvelope] = useState(null);
   const [forecastGuidance, setForecastGuidance] = useState(null);
   const [guidanceBusy, setGuidanceBusy] = useState(false);
+  const [editingPlan, setEditingPlan] = useState(false);
 
   async function refresh() {
     setError("");
@@ -308,7 +308,7 @@ export default function DashboardPage() {
         {setupStage === "envelopes" && (
           <section className="mx-auto max-w-3xl pt-5">
             <div className="mb-6"><PageHeading eyebrow="STEP 2 · YOUR SPENDING PLAN" title="Give every naira a place." description="Choose where your allowance should go. Your percentages must add up to 100%." /></div>
-            <EnvelopeSetup onSaved={refresh} busy={busy} setBusy={setBusy} setError={setError} />
+            <EnvelopeSetup onSaved={refresh} busy={busy} setBusy={setBusy} setError={setError} currency={dashboard?.currency_code || "NGN"} />
           </section>
         )}
 
@@ -352,6 +352,46 @@ export default function DashboardPage() {
               </div>
             </section>
 
+            {editingPlan && (
+              <section className="mt-7 scroll-mt-24" aria-label="Edit spending plan">
+                <EnvelopeSetup
+                  initialPlan={dashboard.envelopes}
+                  currency={currency}
+                  busy={busy}
+                  setBusy={setBusy}
+                  setError={setError}
+                  onCancel={() => setEditingPlan(false)}
+                  onSaved={async () => { await refresh(); setEditingPlan(false); setNotice("Your updated budget will guide the next allowance you add."); }}
+                />
+              </section>
+            )}
+
+            <section id="plan" className="mt-7 scroll-mt-24 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-800">THE BUDGET YOU SET</p>
+                  <h2 className="mt-1.5 text-lg font-semibold text-slate-950">Your spending plan</h2>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">These are the amounts you chose for each category in this {dashboard.period} plan.</p>
+                </div>
+                <div className="text-left sm:text-right">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Planned total</p>
+                  <p className="mt-1 text-xl font-semibold tabular-nums text-slate-950">{formatMoney(dashboard.planned_total ?? dashboard.envelopes.reduce((sum, item) => sum + (item.planned_amount || 0), 0), currency)}</p>
+                </div>
+              </div>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {dashboard.envelopes.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl bg-[#f6f8f3] px-3.5 py-3">
+                    <span className="min-w-0 truncate text-xs font-semibold text-slate-700">{item.name}</span>
+                    <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-950">{formatMoney(item.planned_amount || 0, currency)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="max-w-xl text-xs leading-5 text-slate-500">Prices change. You can update any category amount, add a new expense or remove one that no longer applies. Existing transactions remain untouched.</p>
+                <button onClick={() => setEditingPlan((value) => !value)} className="min-h-11 shrink-0 rounded-xl border border-emerald-900/20 px-4 py-2.5 text-xs font-semibold text-emerald-950 hover:bg-emerald-50">{editingPlan ? "Close plan editor" : "Edit my plan"}</button>
+              </div>
+            </section>
+
             <section className="mt-8 grid gap-4 lg:grid-cols-[1.15fr_.85fr]">
               <form onSubmit={addIncome} className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
                 <div className="flex items-start justify-between gap-3">
@@ -366,8 +406,8 @@ export default function DashboardPage() {
               </form>
 
               <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-                <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-800">A LITTLE HELP</p><h2 className="mt-1.5 text-lg font-semibold text-slate-950">Build your plan</h2><p className="mt-1 text-xs leading-5 text-slate-500">Get a starting point based on your student expenses.</p></div><span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-violet-50 text-lg" aria-hidden="true">✦</span></div>
-                {!dashboard.plan_locked ? <div className="mt-4"><AIPlanPanel currency={currency} busy={busy} canApply onApply={(envelopes) => withBusy(() => walletApi.saveEnvelopes(envelopes), "Your suggested envelope plan has been saved.")} /></div> : <p className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">Your plan is locked after funding begins. Your current envelope rules stay in place.</p>}
+                <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-800">YOUR BUDGET, YOUR CALL</p><h2 className="mt-1.5 text-lg font-semibold text-slate-950">Prices gone up?</h2><p className="mt-1 text-xs leading-5 text-slate-500">Change the amount you plan to spend on feeding, transport, data or any other category whenever your costs change.</p></div><span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-lime-100 text-lg" aria-hidden="true">↗</span></div>
+                <button onClick={() => setEditingPlan(true)} className="mt-4 min-h-11 rounded-xl bg-emerald-950 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900">Update my budget</button>
               </div>
             </section>
 
