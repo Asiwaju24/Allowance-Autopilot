@@ -59,7 +59,7 @@ export default function AuthPage({ mode = "login" }) {
             {isRegister ? "Build a better money habit." : "Your plan is waiting."}
           </h2>
           <p className="mt-3 text-sm leading-6 text-slate-500">
-            {isRegister ? "Create your student account. It takes less than a minute." : "Sign in to see what your allowance can do today."}
+            {isRegister ? "Create your account. It takes less than a minute." : "Sign in to open your Allowance Autopilot workspace."}
           </p>
 
           <form onSubmit={submit} className="mt-9 space-y-5">
