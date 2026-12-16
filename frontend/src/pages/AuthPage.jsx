@@ -9,6 +9,7 @@ export default function AuthPage({ mode = "login" }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState("student");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -17,7 +18,7 @@ export default function AuthPage({ mode = "login" }) {
     setError("");
     setBusy(true);
     try {
-      if (isRegister) await register(email, password);
+      if (isRegister) await register(email, password, role);
       else await login(email, password);
       navigate("/app", { replace: true });
     } catch (err) {
@@ -69,6 +70,13 @@ export default function AuthPage({ mode = "login" }) {
                 className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-800 focus:ring-4 focus:ring-emerald-900/10"
                 placeholder="you@example.com" />
             </div>
+            {isRegister && <div>
+              <label htmlFor="account-role" className="mb-2 block text-sm font-medium text-slate-700">Account type</label>
+              <select id="account-role" value={role} onChange={(event) => setRole(event.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900">
+                <option value="student">Student</option>
+                <option value="sponsor">Parent / Sponsor</option>
+              </select>
+            </div>}
             <div>
               <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">Password</label>
               <input id="password" type="password" autoComplete={isRegister ? "new-password" : "current-password"} required minLength={8}
