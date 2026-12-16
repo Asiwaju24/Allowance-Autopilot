@@ -21,11 +21,19 @@ def allocate_income(wallet, amount, note="Allowance"):
         envelopes = list(locked_wallet.envelopes.select_for_update().order_by("id"))
         if not envelopes:
             raise ValueError("Create an envelope plan before adding income.")
-        if sum(item.share_percent for item in envelopes) != 100:
-            raise ValueError("Your envelope shares must total exactly 100 percent.")
+        planned_total = sum(item.planned_amount for item in envelopes)
+        if planned_total > 0:
+            weights = [item.planned_amount for item in envelopes]
+            weight_total = planned_total
+        else:
+            # Backward compatibility for legacy wallets that predate amount-based plans.
+            if sum(item.share_percent for item in envelopes) != 100:
+                raise ValueError("Your envelope shares must total exactly 100 percent.")
+            weights = [item.share_percent for item in envelopes]
+            weight_total = 100
         allocations, remaining = [], amount
         for index, envelope in enumerate(envelopes):
-            share = remaining if index == len(envelopes) - 1 else (amount * envelope.share_percent) // 100
+            share = remaining if index == len(envelopes) - 1 else (amount * weights[index]) // weight_total
             remaining -= share
             envelope.balance += share
             allocations.append((envelope, share))
