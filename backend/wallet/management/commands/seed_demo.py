@@ -1,10 +1,10 @@
 """Create a repeatable, fictional student wallet for the hackathon demo."""
-from datetime import date
+from datetime import date, timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from accounts.models import User
 from wallet.models import Envelope, Wallet, Transaction
-from wallet.services import allocate_income
+from wallet.services import advance_day, allocate_income, spend
 from sponsors.models import SponsorLink
 
 
@@ -38,6 +38,27 @@ class Command(BaseCommand):
             ])
         if not Transaction.objects.filter(envelope__wallet=wallet, type=Transaction.Type.INCOME_ALLOCATION).exists():
             allocate_income(wallet, 150000, "Demo monthly allowance")
+        if not Transaction.objects.filter(
+            envelope__wallet=wallet,
+            type__in=[Transaction.Type.SPEND, Transaction.Type.OVERRIDE_SPEND],
+        ).exists():
+            # Move the demo clock forward to create a realistic partial-period history.
+            for _ in range(5):
+                wallet = advance_day(wallet)
+            demo_spends = [
+                ("Feeding", 5500, "Groceries and lunch", "demo-seed-feeding-1"),
+                ("Transport", 2200, "Campus transport", "demo-seed-transport-1"),
+                ("Data & Airtime", 4000, "Study data", "demo-seed-data-1"),
+                ("Books", 1800, "Course materials", "demo-seed-books-1"),
+                ("Miscellaneous", 800, "Personal essentials", "demo-seed-misc-1"),
+            ]
+            for name, target_amount, note, key in demo_spends:
+                envelope = wallet.envelopes.get(name=name)
+                envelope.refresh_from_db()
+                amount = min(target_amount, max(0, envelope.available_today // 2))
+                if amount:
+                    spend(envelope, amount, note, idempotency_key=key)
+
         sponsor, sponsor_created = User.objects.get_or_create(
             email="demo.sponsor@example.test", defaults={"role": User.Role.SPONSOR}
         )
