@@ -55,6 +55,14 @@ class SponsorAccessTests(APITestCase):
         self.assertEqual(revoked.status_code, status.HTTP_204_NO_CONTENT)
         self.assertEqual(SponsorLink.objects.get(pk=link.id).status, SponsorLink.Status.REVOKED)
 
+    def test_student_can_decline_pending_invitation(self):
+        link = SponsorLink.objects.create(sponsor=self.sponsor, student=self.student, wallet=self.wallet)
+        self.client.force_authenticate(self.student)
+        response = self.client.delete(f"/api/sponsor/links/{link.id}")
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        link.refresh_from_db()
+        self.assertEqual(link.status, SponsorLink.Status.REVOKED)
+
     def test_unlinked_sponsor_cannot_view_wallet_or_set_rules(self):
         self.client.force_authenticate(self.other_sponsor)
         response = self.client.put(f"/api/sponsor/wallets/{self.wallet.id}/rules", {
