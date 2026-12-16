@@ -1,9 +1,11 @@
 """Create a repeatable, fictional student wallet for the hackathon demo."""
 from datetime import date
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 from accounts.models import User
 from wallet.models import Envelope, Wallet, Transaction
 from wallet.services import allocate_income
+from sponsors.models import SponsorLink
 
 
 class Command(BaseCommand):
@@ -36,6 +38,23 @@ class Command(BaseCommand):
             ])
         if not Transaction.objects.filter(envelope__wallet=wallet, type=Transaction.Type.INCOME_ALLOCATION).exists():
             allocate_income(wallet, 150000, "Demo monthly allowance")
+        sponsor, sponsor_created = User.objects.get_or_create(
+            email="demo.sponsor@example.test", defaults={"role": User.Role.SPONSOR}
+        )
+        if sponsor_created:
+            sponsor.set_password("DemoSponsor123!")
+            sponsor.save(update_fields=["password"])
+        active_link = SponsorLink.objects.filter(
+            sponsor=sponsor, student=user, status__in=[SponsorLink.Status.PENDING, SponsorLink.Status.ACCEPTED]
+        ).first()
+        if not active_link:
+            SponsorLink.objects.create(
+                sponsor=sponsor, student=user, wallet=wallet,
+                status=SponsorLink.Status.ACCEPTED, can_view=True, can_set_rules=True,
+                accepted_at=timezone.now(),
+            )
+
         self.stdout.write(self.style.SUCCESS(
-            "Demo student ready: demo.student@example.test / DemoStudent123! (fictional demo credentials)"
+            "Demo student: demo.student@example.test / DemoStudent123! | "
+            "Demo sponsor: demo.sponsor@example.test / DemoSponsor123! (fictional demo credentials)"
         ))
