@@ -10,8 +10,9 @@ class WalletCreateSerializer(serializers.Serializer):
 
 class EnvelopeInputSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=60)
-    share_percent = serializers.IntegerField(min_value=0, max_value=100)
+    planned_amount = serializers.IntegerField(min_value=1)
     release_rule = serializers.ChoiceField(choices=Envelope.ReleaseRule.choices)
+    id = serializers.IntegerField(required=False)
 
     def validate_name(self, value):
         value = value.strip()
@@ -27,8 +28,8 @@ class EnvelopePlanSerializer(serializers.Serializer):
         names = [item["name"].strip().lower() for item in value]
         if len(names) != len(set(names)):
             raise serializers.ValidationError("Envelope names must be unique.")
-        if sum(item["share_percent"] for item in value) != 100:
-            raise serializers.ValidationError("Envelope shares must total exactly 100 percent.")
+        if sum(item["planned_amount"] for item in value) <= 0:
+            raise serializers.ValidationError("Your plan total must be greater than zero.")
         return value
 
 
@@ -46,7 +47,7 @@ class SpendSerializer(serializers.Serializer):
 class EnvelopeSerializer(serializers.ModelSerializer):
     class Meta:
         model = Envelope
-        fields = ("id", "name", "share_percent", "release_rule", "balance", "available_today")
+        fields = ("id", "name", "planned_amount", "share_percent", "release_rule", "balance", "available_today")
 
 
 class TransactionSerializer(serializers.ModelSerializer):
