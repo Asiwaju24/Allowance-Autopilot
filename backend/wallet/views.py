@@ -70,6 +70,15 @@ class EnvelopePlanView(APIView):
             remaining_percent -= share
             normalized.append({**item, "share_percent": share})
 
+        existing = {item.id: item for item in wallet.envelopes.all()}
+        submitted_ids = {item["id"] for item in normalized if item.get("id") is not None}
+        unknown_ids = submitted_ids - set(existing)
+        if unknown_ids:
+            return Response({"code": "invalid_envelope", "message": "One or more categories do not belong to your wallet."}, status=400)
+        removed_with_history = [item.name for item_id, item in existing.items() if item_id not in submitted_ids and item.transactions.exists()]
+        if removed_with_history:
+            return Response({"code": "category_has_history", "message": f"{', '.join(removed_with_history)} has transaction history and cannot be removed. Rename it or keep it in your plan."}, status=409)
+
         with transaction.atomic():
             existing = {item.id: item for item in wallet.envelopes.select_for_update()}
             retained_ids = set()
@@ -78,7 +87,7 @@ class EnvelopePlanView(APIView):
                 if envelope_id is not None:
                     envelope = existing.get(envelope_id)
                     if envelope is None:
-                        return Response({"code": "invalid_envelope", "message": "That category does not belong to your wallet."}, status=400)
+                        raise ValueError("Envelope changed while saving the plan. Please refresh and try again.")
                     envelope.name = item["name"]
                     envelope.planned_amount = item["planned_amount"]
                     envelope.share_percent = item["share_percent"]
@@ -91,8 +100,6 @@ class EnvelopePlanView(APIView):
 
             for envelope_id, envelope in existing.items():
                 if envelope_id not in retained_ids:
-                    if envelope.transactions.exists():
-                        return Response({"code": "category_has_history", "message": f"{envelope.name} has transaction history and cannot be removed. You can rename it or set its planned amount to a minimal value."}, status=409)
                     envelope.delete()
 
         envelopes = wallet.envelopes.all()
