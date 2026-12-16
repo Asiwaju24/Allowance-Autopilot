@@ -178,11 +178,13 @@ export default function DashboardPage() {
       setDashboard(data);
       const forecastData = await walletApi.forecast();
       setForecast(forecastData);
+      return true;
     } catch (err) {
       if (err.status === 404 && err.code === "wallet_not_found") {
         setDashboard(null);
         setForecast(null);
       } else setError(err.message || "We couldn't load your wallet.");
+      return false;
     } finally {
       setLoading(false);
     }
@@ -196,10 +198,13 @@ export default function DashboardPage() {
     setNotice("");
     try {
       await action();
-      await refresh();
+      const refreshed = await refresh();
+      if (!refreshed) return false;
       if (successMessage) setNotice(successMessage);
+      return true;
     } catch (err) {
       setError(err.message || "Something went wrong. Please try again.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -212,13 +217,13 @@ export default function DashboardPage() {
     event.preventDefault();
     const amount = toMinorUnits(income, currency);
     if (amount <= 0) return;
-    await withBusy(() => walletApi.addIncome({ amount, note: incomeNote }), "Allowance allocated across your envelopes.");
-    setIncome("");
+    const saved = await withBusy(() => walletApi.addIncome({ amount, note: incomeNote }), "Allowance allocated across your envelopes.");
+    if (saved) setIncome("");
   }
 
   async function saveSpend(payload) {
-    await withBusy(() => walletApi.spend(spendingEnvelope.id, payload), "Your transaction has been recorded.");
-    setSpendingEnvelope(null);
+    const saved = await withBusy(() => walletApi.spend(spendingEnvelope.id, payload), "Your transaction has been recorded.");
+    if (saved) setSpendingEnvelope(null);
   }
 
   if (loading) return <div className="min-h-screen bg-[#f4f6ef] px-5 py-12"><LoadingState /></div>;
