@@ -34,6 +34,9 @@ def allocate_income(wallet, amount, note="Allowance"):
             envelope.period_start_balance = envelope.balance
             envelope.period_released = 0
             envelope.last_released_on = None
+            # A fresh funding period may begin on the same simulated date.
+            # Clear only idempotency guards; permanent transaction history remains intact.
+            envelope.release_records.all().delete()
             envelope.save(update_fields=["balance", "period_start_balance", "period_released", "last_released_on"])
             if share:
                 Transaction.objects.create(envelope=envelope, type=Transaction.Type.INCOME_ALLOCATION,
