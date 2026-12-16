@@ -128,7 +128,7 @@ def forecast(wallet):
         ).aggregate(total=Sum("amount"))["total"] or 0
         average = spent // elapsed
         remaining = envelope.balance + envelope.available_today
-        days_left = None if average == 0 else remaining // average
+        days_left = None if average == 0 else max(0, remaining // average)
         results.append({
             "envelope_id": envelope.id, "name": envelope.name, "remaining": remaining,
             "average_daily_spend": average, "estimated_days_until_empty": days_left,
