@@ -36,6 +36,18 @@ class Command(BaseCommand):
                 Envelope(wallet=wallet, name="Books", share_percent=10, release_rule=Envelope.ReleaseRule.LUMP),
                 Envelope(wallet=wallet, name="Miscellaneous", share_percent=10, release_rule=Envelope.ReleaseRule.DAILY),
             ])
+        # Backfill the fictional demo's visible budget if this database was seeded
+        # before amount-based plans were introduced. Preserve any edited demo amounts.
+        demo_budgets = {
+            "Feeding": 60000,
+            "Transport": 37500,
+            "Data & Airtime": 22500,
+            "Books": 15000,
+            "Miscellaneous": 15000,
+        }
+        for name, planned_amount in demo_budgets.items():
+            Envelope.objects.filter(wallet=wallet, name=name, planned_amount=0).update(planned_amount=planned_amount)
+
         if not Transaction.objects.filter(envelope__wallet=wallet, type=Transaction.Type.INCOME_ALLOCATION).exists():
             allocate_income(wallet, 150000, "Demo monthly allowance")
         if not Transaction.objects.filter(
