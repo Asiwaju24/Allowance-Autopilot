@@ -48,7 +48,10 @@ def _validate_plan(payload):
     for item in items:
         if not isinstance(item, dict):
             raise ValueError("Invalid envelope.")
-        name = str(item.get("name", "")).strip()
+        raw_name = item.get("name")
+        if not isinstance(raw_name, str):
+            raise ValueError("Envelope names must be text.")
+        name = raw_name.strip()
         share = item.get("share_percent")
         rule = item.get("release_rule")
         if not name or len(name) > 60 or name.lower() in names:
