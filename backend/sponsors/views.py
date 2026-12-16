@@ -158,11 +158,14 @@ class SponsorRulesView(APIView):
         denied = role_error(request.user, User.Role.SPONSOR)
         if denied:
             return denied
+        wallet = get_object_or_404(Wallet, pk=wallet_id)
         link = get_object_or_404(
-            SponsorLink, sponsor=request.user, wallet_id=wallet_id,
+            SponsorLink, sponsor=request.user, student=wallet.owner,
             status=SponsorLink.Status.ACCEPTED, can_view=True, can_set_rules=True,
         )
-        wallet = get_object_or_404(Wallet, pk=wallet_id, owner=link.student)
+        if link.wallet_id is None:
+            link.wallet = wallet
+            link.save(update_fields=["wallet"])
         serializer = RulesSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         rules = serializer.validated_data["envelopes"]
