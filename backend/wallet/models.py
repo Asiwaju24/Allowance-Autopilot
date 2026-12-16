@@ -61,6 +61,7 @@ class Transaction(models.Model):
     simulated_date = models.DateField()
     note = models.CharField(max_length=180, blank=True)
     idempotency_key = models.CharField(max_length=64, null=True, blank=True)
+    request_fingerprint = models.CharField(max_length=64, null=True, blank=True)
 
     class Meta:
         ordering = ("-created_at", "-id")
