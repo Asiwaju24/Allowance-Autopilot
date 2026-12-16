@@ -50,11 +50,20 @@ class WalletMoneyRulesTests(APITestCase):
         allocate_income(self.wallet, 7000)
         self.food.refresh_from_db()
         with self.assertRaises(ValueError):
-            spend(self.food, self.food.available_today + 1, "Too much")
-        entry = spend(self.food, self.food.available_today + 100, "Emergency", override=True)
+            spend(self.food, self.food.available_today + 1, "Too much", idempotency_key="blocked-spend")
+        entry = spend(self.food, self.food.available_today + 100, "Emergency", override=True, idempotency_key="emergency-1")
+        repeated = spend(self.food, self.food.available_today + 100, "Emergency", override=True, idempotency_key="emergency-1")
+        self.assertEqual(entry.id, repeated.id)
         self.assertEqual(entry.type, Transaction.Type.OVERRIDE_SPEND)
         self.food.refresh_from_db()
         self.assertEqual(self.food.available_today, -100)
+
+    def test_reusing_spend_key_with_different_payload_is_rejected(self):
+        allocate_income(self.wallet, 7000)
+        self.food.refresh_from_db()
+        spend(self.food, 100, "Lunch", idempotency_key="same-key")
+        with self.assertRaises(ValueError):
+            spend(self.food, 200, "Different spend", idempotency_key="same-key")
 
     def test_lump_envelope_is_available_immediately(self):
         allocate_income(self.wallet, 10000)
