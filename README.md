@@ -8,7 +8,8 @@ Allowance Autopilot helps students make an allowance last by dividing incoming s
 
 - Student and sponsor registration/login with JWT authentication.
 - One weekly or monthly wallet per student.
-- Envelope planning with whole-number shares totalling 100%.
+- Student-defined weekly/monthly budgets: students choose their own expense categories and enter the amount each category costs.
+- Allocation shares are derived from those amounts; if actual allowance differs from the plan total, it is split proportionally.
 - Integer-minor-unit income allocation; the final envelope receives any rounding remainder.
 - Daily drip and immediate lump release, simulated-day advancement and rollover.
 - Spending limits, explicit overrides, idempotent requests and transaction ledger.
@@ -67,7 +68,7 @@ These accounts and balances are synthetic demo data. Change the passwords before
 
 ## Deploy to Render
 
-A root-level `render.yaml` Blueprint defines the API, PostgreSQL database and React static site. Connect this repository to Render as a Blueprint and apply the resources. The first API deployment runs database migrations and collects static files before starting Gunicorn; an initial deploy hook creates the synthetic demo accounts. No Render Shell access is required.
+A root-level `render.yaml` Blueprint defines the API, PostgreSQL database and React static site. Connect this repository to Render as a Blueprint and apply the resources. The API startup runs database migrations and repeatable synthetic demo seeding before starting Gunicorn. No Render Shell access is required.
 
 See [docs/RENDER_DEPLOYMENT.md](docs/RENDER_DEPLOYMENT.md) for the exact deployment steps, health-check URL, migration behaviour and free-tier limitations.
 
