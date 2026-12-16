@@ -1,5 +1,4 @@
 """Regression tests for allocation, releases, spending and wallet isolation."""
-from datetime import timedelta
 from django.urls import reverse
 from rest_framework.test import APITestCase
 from rest_framework import status
@@ -22,8 +21,7 @@ class WalletMoneyRulesTests(APITestCase):
         self.transport.refresh_from_db()
         self.assertEqual(self.food.balance + self.food.available_today, 6000)
         self.assertEqual(self.transport.balance + self.transport.available_today, 4001)
-        self.assertEqual(Transaction.objects.filter(type="income_allocation").aggregate_total if False else
-                         sum(x.amount for x in Transaction.objects.filter(type="income_allocation")), 10001)
+        self.assertEqual(sum(x.amount for x in Transaction.objects.filter(type="income_allocation")), 10001)
 
     def test_daily_release_is_idempotent_for_same_simulated_day(self):
         allocate_income(self.wallet, 7000)
