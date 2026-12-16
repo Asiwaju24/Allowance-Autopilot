@@ -1,5 +1,5 @@
 """Create a repeatable, fictional student wallet for the hackathon demo."""
-from datetime import date, timedelta
+from datetime import date
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from accounts.models import User
