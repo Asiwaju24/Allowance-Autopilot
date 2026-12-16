@@ -1,66 +1,65 @@
 # Data Model
 
-This document describes the initial domain model. Keep it aligned with implementation and migrations.
-
 ## User
-- `id`: primary key.
-- `email`: unique login identifier.
-- `password`: Django password hash; never stored or returned in plain text.
-- `role`: `student` or `sponsor`.
+- id: primary key.
+- email: unique email-based login identifier.
+- password: Django password hash.
+- role: student or sponsor.
 
 ## Wallet
-- `id`: primary key.
-- `owner`: student user who owns the wallet.
-- `period`: `weekly` or `monthly`.
-- `period_start`: start date of the current funding period.
-- `simulated_today`: wallet-controlled date used by all release operations.
-- `currency_code`: display currency code, such as `NGN`.
+- owner: one-to-one student user.
+- period: weekly or monthly.
+- period_start: current funding-period start date.
+- simulated_today: wallet-controlled date for release operations.
+- currency_code: display currency, such as NGN.
 
-Initial assumption: one wallet per student for the MVP.
+Initial assumption: one wallet per student.
 
 ## Envelope
-- `id`: primary key.
-- `wallet`: owning wallet.
-- `name`: student-facing envelope name.
-- `share_percent`: integer percentage in the complete wallet plan.
-- `release_rule`: `lump` or `daily`.
-- `balance`: integer minor units.
-- `available_today`: integer minor units currently available to spend.
-- `last_released_on`: date used to make daily release idempotent.
-
-Envelope shares must total exactly 100 percent for the wallet.
+- wallet: owning wallet.
+- name: unique within the wallet.
+- share_percent: whole-number share in the complete plan.
+- release_rule: lump or daily.
+- balance: integer minor units not yet released.
+- available_today: released funds available to spend, including rollover.
+- period_start_balance: unreleased allocation used for the current release schedule.
+- period_released: amount released in the current period.
+- last_released_on: date of the last processed release.
 
 ## Transaction
-- `id`: primary key.
-- `envelope`: affected envelope.
-- `type`: `income_allocation`, `release`, `spend`, `transfer` or `override_spend`.
-- `amount`: positive integer minor units; type determines its direction/effect.
-- `created_at`: timestamp.
-- `note`: optional human-readable context.
+- envelope: affected envelope.
+- type: income_allocation, release, spend or override_spend.
+- amount: positive integer minor units; type determines accounting effect.
+- created_at and simulated_date: real timestamp and wallet-controlled event date.
+- note: optional context.\n- idempotency_key and request_fingerprint: prevent duplicate spend requests and reject reuse with a different payload.
 
-Every balance movement must have a matching transaction. Related ledger and balance writes must run inside a database transaction. The envelope balance must reconcile to its transaction history under a documented accounting convention.
+## ReleaseRecord
+- envelope and simulated_date: unique pair guarding against duplicate daily releases.
+- amount: released amount; zero is valid when integer division produces no release.
 
-## SponsorLink
-- `id`: primary key.
-- `sponsor`: sponsor user.
-- `wallet`: linked student wallet.
-- `permissions`: explicit `view` and `set rules` permissions.
+## Two-bucket accounting convention
 
-A sponsor can access only linked wallets and only actions allowed by the link.
+Each envelope has two buckets: balance is allocated money not yet released; available_today is released money that can be spent, including rollover. A release transfers money from balance to available_today and creates a release transaction. It does not create or destroy money. A spend reduces available_today and creates a spend or override_spend transaction.
+
+For each envelope:
+- Unreleased balance = income_allocation total minus release total.
+- Available balance = release total minus spend total minus override_spend total.
+- Total remaining = unreleased balance plus available balance.
+
+All money is integer minor units. Related balance and ledger writes run atomically.
 
 ## Money and release invariants
 
-1. Store money in integer minor units; never use floating-point arithmetic.
-2. Allocate income using integer arithmetic. The final envelope absorbs any rounding remainder.
-3. Every balance change has a corresponding transaction and is atomic.
-4. A release for the same envelope and simulated date can happen only once.
-5. Daily availability accumulates; unspent daily availability rolls over within the current period.
-6. Spending above `available_today` is rejected unless explicitly overridden; overrides are flagged.
-7. All release logic uses `Wallet.simulated_today`, never the system clock.
-8. Lump envelopes make their full balance available immediately.
-9. Daily envelopes release a daily portion based on the period-start balance, using integer division; the final day receives the remainder.
-10. New income starts a new period, resets `period_start` and recalculates daily release amounts.
+1. Allocation shares total 100%; the final envelope absorbs integer rounding remainder.
+2. Every balance movement has a matching transaction and is atomic.
+3. A release for the same envelope and simulated date happens only once in a funding period.
+4. Daily availability accumulates; unused funds roll over within the period.
+5. Spending above available_today requires an explicit override and is flagged.
+6. Release logic uses simulated_today, never the server clock.
+7. Lump envelopes release their full allocation immediately.
+8. Daily envelopes release cumulative integer portions of the period-start allocation; the final day absorbs the remainder.
+9. New income starts a new period and recalculates the release schedule. Existing available funds carry forward; prior transactions remain in the ledger.
 
-## Open accounting decision
+## Planned sponsor extension
 
-The ledger convention must make both current envelope balance and available-to-spend balance independently auditable. The backend must document whether releases are balance transfers between accounting buckets or availability-only ledger events before implementing the release engine. Do not silently change the product rules.
+SponsorLink will contain sponsor, wallet and explicit view / set-rules permissions. Sponsor access is not implemented in the current backend branch.

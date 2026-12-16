@@ -1,100 +1,75 @@
 # API Contract
 
-**Status:** Initial contract for the hackathon MVP. This file is the source of truth for endpoint paths and payloads. Any shape change must be recorded here and called out to the product lead.
+**Status:** Core student wallet endpoints are implemented on the backend feature branch; sponsor and AI endpoints remain planned. This file is the source of truth for endpoint paths and payloads.
 
-Base path: `/api`. JSON request and response bodies unless stated otherwise. Authenticated routes use a SimpleJWT bearer access token.
+Base path: /api. Endpoints are called without a trailing slash. Requests and responses use JSON. Protected routes use SimpleJWT bearer access tokens. Registration and login return access and refresh tokens in JSON.
 
 ## Common conventions
 
-- Money amounts are positive integers in the wallet currency's minor unit (for example, kobo for NGN). Never send decimal amounts.
-- Percentages are numeric whole percentages; the complete envelope plan must total exactly 100.
-- Dates use ISO 8601 date strings (`YYYY-MM-DD`).
-- Errors use `{ "code": "string", "message": "plain-language message", "fields": {} }`; `fields` is optional.
+- Money amounts are positive integers in the wallet currency's minor unit (kobo for NGN). Never send decimal amounts.
+- Envelope percentages are whole integers and must total exactly 100.
+- Dates use YYYY-MM-DD.
+- Errors use { code, message, fields }, with fields allowed to be empty.
 - The backend owns balances, release calculations, dates and forecasts. The client displays returned values only.
+- Students can access only their own wallet and transactions.
 
 ## Authentication
 
-### POST `/api/auth/register`
-Creates a student or sponsor account.
-Request: `{ "email": "student@example.test", "password": "example-password", "role": "student" }`
-Response `201`: `{ "user": { "id": 1, "email": "student@example.test", "role": "student" }, "access": "jwt-access-token", "refresh": "jwt-refresh-token" }`
+### POST /api/auth/register
 
-### POST `/api/auth/login`
-Request: `{ "email": "student@example.test", "password": "example-password" }`
-Response `200`: same user/access/refresh shape as registration.
+Request: { email, password, role } where role is student or sponsor.
+Response 201: { user: { id, email, role }, access, refresh }.
 
-### POST `/api/auth/refresh`
-Request: `{ "refresh": "jwt-refresh-token" }`
-Response `200`: `{ "access": "new-jwt-access-token" }`.
+### POST /api/auth/login
+
+Request: { email, password }.
+Response 200: same user/access/refresh shape as registration.
+
+### POST /api/auth/refresh
+
+Request: { refresh }.
+Response 200: { access }.
 
 ## Wallet
 
-### POST `/api/wallet`
-Creates the authenticated student's wallet.
-Request: `{ "period": "weekly", "currency": "NGN" }`
-Response `201`: created wallet including ID, period, period start, simulated date and currency code.
+### POST /api/wallet
 
-### GET `/api/wallet/dashboard`
-Returns wallet summary, envelope balances, available-today amounts, days remaining and recent transactions. Money is represented as integer minor-unit values.
+Creates the authenticated student's wallet. Request: { period: weekly|monthly, currency: NGN }. Response 201 includes wallet ID, period, period start, simulated date, currency code, envelopes and recent transactions.
 
-### PUT `/api/wallet/envelopes`
-Replaces the complete envelope plan. The backend validates non-negative shares and a total of exactly 100.
-Request:
-```json
-{
-  "envelopes": [
-    { "name": "Feeding", "share_percent": 40, "release_rule": "daily" },
-    { "name": "Transport", "share_percent": 25, "release_rule": "daily" },
-    { "name": "Data/Airtime", "share_percent": 15, "release_rule": "lump" },
-    { "name": "Books", "share_percent": 10, "release_rule": "lump" },
-    { "name": "Misc", "share_percent": 10, "release_rule": "daily" }
-  ]
-}
-```
-Response `200`: saved envelope list and validated total share of 100.
+### GET /api/wallet/dashboard
 
-### POST `/api/wallet/income`
-Allocates income across the current envelope plan and starts a new period, following the master prompt.
-Request: `{ "amount": 125000, "note": "Allowance" }`
-Response `201`: allocation transactions and updated dashboard summary.
+Returns wallet summary, envelope balances, available-today amounts, days remaining and recent transactions. Money values are integer minor units. Returns 404 until a wallet exists.
 
-## Envelope spending and ledger
+### PUT /api/wallet/envelopes
 
-### POST `/api/envelopes/{id}/spend`
-Request: `{ "amount": 2500, "note": "Lunch", "override": false }`
-Response `201`: spend transaction and updated envelope availability. Reject spending above `available_today` unless `override` is explicitly true; an override creates a flagged `override_spend` transaction.
+Replaces the complete envelope plan before any income has been added. Each item has name, share_percent and release_rule (daily or lump). Names must be unique and shares must total exactly 100. Response 200 returns the saved envelopes and total share.
 
-### GET `/api/transactions?envelope={id}`
-Returns the authenticated student's ledger entries. Students must never see another student's transactions. Sponsor access is limited to linked wallets and granted permissions.
+### POST /api/wallet/income
+
+Request: { amount, note }. Amount is a positive integer in minor units. Allocates income according to the envelope shares and starts a new period. Response 201 returns per-envelope allocations and the updated dashboard.
+
+## Spending and ledger
+
+### POST /api/envelopes/{id}/spend
+
+Request: { amount, note, override }. The request must also include an Idempotency-Key header (unique per intended spend). Repeating the same key and payload returns the original transaction without deducting again; reusing a key with a different payload is rejected. Spending above available_today is rejected unless override is true. An above-limit override creates an override_spend transaction and may make available_today negative.
+
+### GET /api/transactions?envelope={id}
+
+Returns up to the latest 100 ledger entries belonging to the authenticated student's wallet.
 
 ## Demo control and forecast
 
-### POST `/api/dev/advance-day`
-Demo-only control. Advances `simulated_today` by one day and runs the release operation.
-Response `200`: new simulated date and updated dashboard summary.
+### POST /api/dev/advance-day
 
-### GET `/api/wallet/forecast`
-Returns deterministic Python forecast values, including the predicted first envelope to run out and simulated date. AI wording is separate and cannot alter forecast numbers.
+Advances simulated_today by one day and processes releases. Response 200 returns the updated dashboard.
 
-## AI helper
+### GET /api/wallet/forecast
 
-### POST `/api/ai/plan`
-Request: `{ "description": "I receive a monthly allowance and spend most on meals and transport." }`
-Response `200`: proposed envelope plan validated by the server. Return a safe default if model output is invalid or unavailable.
+Returns deterministic Python forecast values, including estimated days until each envelope is exhausted and the first envelope predicted to run out. AI does not generate or change forecast numbers.
 
-## Sponsor
+## Planned, not yet implemented
 
-### POST `/api/sponsor/link`
-Creates a sponsor-to-wallet link through a validated linking flow. The invitation token lifecycle will be specified with sponsor implementation.
-
-### GET `/api/sponsor/wallets`
-Returns only wallets linked to the authenticated sponsor, with view permissions.
-
-### PUT `/api/sponsor/wallets/{id}/rules`
-Updates only rules permitted by the link. A sponsor without `set rules` permission receives a permission error.
-
-## Contract details to finalize before dependent UI integration
-
-- Transaction pagination format.
-- Sponsor invitation token lifecycle.
-- Whether JWT access/refresh tokens are returned in JSON or set as cookies. The first auth implementation must choose one approach and update this contract before frontend auth is wired.
+- POST /api/ai/plan: server-side Anthropic plan suggestion with validated fallback.
+- POST /api/sponsor/link, GET /api/sponsor/wallets, PUT /api/sponsor/wallets/{id}/rules: sponsor linking and permissions.
+- Transaction pagination beyond the first 100 records.
