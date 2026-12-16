@@ -1,5 +1,5 @@
 # Generated for the initial email-first user model.
-import django.contrib.auth.models
+import accounts.models
 import django.utils.timezone
 from django.db import migrations, models
 
@@ -26,6 +26,6 @@ class Migration(migrations.Migration):
                 ("user_permissions", models.ManyToManyField(blank=True, help_text="Specific permissions for this user.", related_name="user_set", related_query_name="user", to="auth.permission", verbose_name="user permissions")),
             ],
             options={"verbose_name": "user", "verbose_name_plural": "users", "abstract": False},
-            managers=[("objects", django.contrib.auth.models.UserManager())],
+            managers=[("objects", accounts.models.UserManager())],
         ),
     ]
