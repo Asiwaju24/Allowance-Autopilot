@@ -23,7 +23,7 @@ services:
     healthCheckPath: /api/health/
     # Seed synthetic demo accounts once, after the first successful deploy.
     initialDeployHook: python manage.py seed_demo
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
@@ -54,7 +54,7 @@ services:
     rootDir: frontend
     buildCommand: npm install && npm run build
     staticPublishPath: ./dist
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     envVars:
       - key: VITE_API_BASE_URL
         value: https://allowance-autopilot-api-ryze26.onrender.com/api
