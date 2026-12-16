@@ -12,13 +12,13 @@ class Command(BaseCommand):
     help = "Create a fictional demo student, wallet, envelope plan and sample allowance."
 
     def handle(self, *args, **options):
-        email = "demo.student@example.test"
-        user, created = User.objects.get_or_create(
-            email=email, defaults={"role": User.Role.STUDENT}
+        user, _ = User.objects.get_or_create(
+            email="demo.student@example.test", defaults={"role": User.Role.STUDENT}
         )
-        if created:
+        if not user.check_password("DemoStudent123!"):
             user.set_password("DemoStudent123!")
             user.save(update_fields=["password"])
+
         wallet, _ = Wallet.objects.get_or_create(
             owner=user,
             defaults={
@@ -59,14 +59,16 @@ class Command(BaseCommand):
                 if amount:
                     spend(envelope, amount, note, idempotency_key=key)
 
-        sponsor, sponsor_created = User.objects.get_or_create(
+        sponsor, _ = User.objects.get_or_create(
             email="demo.sponsor@example.test", defaults={"role": User.Role.SPONSOR}
         )
-        if sponsor_created:
+        if not sponsor.check_password("DemoSponsor123!"):
             sponsor.set_password("DemoSponsor123!")
             sponsor.save(update_fields=["password"])
+
         active_link = SponsorLink.objects.filter(
-            sponsor=sponsor, student=user, status__in=[SponsorLink.Status.PENDING, SponsorLink.Status.ACCEPTED]
+            sponsor=sponsor, student=user,
+            status__in=[SponsorLink.Status.PENDING, SponsorLink.Status.ACCEPTED],
         ).first()
         if not active_link:
             SponsorLink.objects.create(
