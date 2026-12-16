@@ -106,7 +106,7 @@ function EnvelopeSetup({ onSaved, busy, setBusy, setError }) {
       <form onSubmit={submit} className="mt-7">
         <div className="space-y-3">
           {plan.map((item, index) => (
-            <div key={item.name} className="grid gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:grid-cols-[1fr_110px_140px] sm:items-end">
+            <div key={index} className="grid gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:grid-cols-[1fr_110px_140px] sm:items-end">
               <div><label htmlFor={`envelope-name-${index}`} className="mb-2 block text-xs font-semibold text-slate-600">Envelope name</label><input id={`envelope-name-${index}`} value={item.name} onChange={(event) => update(index, "name", event.target.value)} required maxLength={60} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm" /></div>
               <div><label htmlFor={`envelope-share-${index}`} className="mb-2 block text-xs font-semibold text-slate-600">Share (%)</label><input id={`envelope-share-${index}`} type="number" min="0" max="100" step="1" value={item.share_percent} onChange={(event) => update(index, "share_percent", event.target.value)} required className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm tabular-nums" /></div>
               <div><label htmlFor={`envelope-rule-${index}`} className="mb-2 block text-xs font-semibold text-slate-600">Release style</label><select id={`envelope-rule-${index}`} value={item.release_rule} onChange={(event) => update(index, "release_rule", event.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm"><option value="daily">Daily release</option><option value="lump">All at once</option></select></div>
