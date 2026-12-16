@@ -19,10 +19,20 @@ class InviteSerializer(serializers.Serializer):
     def validate_student_email(self, value):
         return value.strip().lower()
 
+    def validate(self, attrs):
+        if attrs.get("can_set_rules") and not attrs.get("can_view", True):
+            raise serializers.ValidationError("Rule management also requires wallet viewing permission.")
+        return attrs
+
 
 class PermissionSerializer(serializers.Serializer):
     can_view = serializers.BooleanField()
     can_set_rules = serializers.BooleanField()
+
+    def validate(self, attrs):
+        if attrs["can_set_rules"] and not attrs["can_view"]:
+            raise serializers.ValidationError("Rule management also requires wallet viewing permission.")
+        return attrs
 
 
 class RulesSerializer(serializers.Serializer):
@@ -89,6 +99,15 @@ class StudentInvitationsView(APIView):
         if denied:
             return denied
         links = SponsorLink.objects.filter(student=request.user, status=SponsorLink.Status.PENDING).select_related("sponsor")
+        return Response([link_summary(link) for link in links])
+
+
+class StudentLinksView(APIView):
+    def get(self, request):
+        denied = role_error(request.user, User.Role.STUDENT)
+        if denied:
+            return denied
+        links = SponsorLink.objects.filter(student=request.user, status=SponsorLink.Status.ACCEPTED).select_related("sponsor")
         return Response([link_summary(link) for link in links])
 
 
