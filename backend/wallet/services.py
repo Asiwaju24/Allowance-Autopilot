@@ -109,7 +109,10 @@ def forecast(wallet):
     remaining_days = max(0, days - (wallet.simulated_today - wallet.period_start).days - 1)
     results = []
     for envelope in wallet.envelopes.all():
-        spent = envelope.transactions.filter(type__in=[Transaction.Type.SPEND, Transaction.Type.OVERRIDE_SPEND]).aggregate(total=Sum("amount"))["total"] or 0
+        spent = envelope.transactions.filter(
+            type__in=[Transaction.Type.SPEND, Transaction.Type.OVERRIDE_SPEND],
+            simulated_date__gte=wallet.period_start,
+        ).aggregate(total=Sum("amount"))["total"] or 0
         average = spent // elapsed
         remaining = envelope.balance + envelope.available_today
         days_left = None if average == 0 else remaining // average
