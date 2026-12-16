@@ -40,7 +40,7 @@ Backend: Python 3.11+, Django, Django REST Framework, SimpleJWT, django-cors-hea
 ```bat
 cd backend
 py -3.11 -m venv .venv
-.venv\\Scripts\\activate
+.venv\Scripts\activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 copy .env.example .env
