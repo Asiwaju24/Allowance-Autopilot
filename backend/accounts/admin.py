@@ -1,18 +1,6 @@
-from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
-from .models import User
+"""The hackathon MVP exposes account management through its authenticated API.
 
-
-@admin.register(User)
-class CustomUserAdmin(UserAdmin):
-    model = User
-    ordering = ("email",)
-    list_display = ("email", "role", "is_staff", "is_active")
-    fieldsets = (
-        (None, {"fields": ("email", "password")}),
-        ("Personal info", {"fields": ("first_name", "last_name", "role")}),
-        ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
-        ("Important dates", {"fields": ("last_login", "date_joined")}),
-    )
-    add_fieldsets = ((None, {"classes": ("wide",), "fields": ("email", "role", "password1", "password2")}),)
-    search_fields = ("email",)
+The default Django UserAdmin assumes a username field; this project authenticates
+by email. A dedicated admin form can be added later if operational admin access
+becomes part of the product scope.
+"""
