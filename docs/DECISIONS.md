@@ -18,11 +18,8 @@
 - Daily releases use cumulative integer targets based on period-start allocation; the final day releases the remainder.
 - JWT access and refresh tokens are returned in JSON; protected routes accept bearer access tokens.
 - Spend requests require an `Idempotency-Key` and persist a payload fingerprint to prevent duplicate deductions.
-
-## 2026-12-17 — Sponsor and AI integration
-- Sponsor access is invitation-based. A sponsor invites a registered student; only that student can accept.
-- Students control view and set-rules permissions and can revoke an accepted link. Either party can revoke access.
-- Sponsor rule management is limited to switching an existing envelope between daily and lump release; sponsors cannot spend, add income or alter allocation percentages.
-- Anthropic is called from Django only. Model output is parsed and schema-validated; missing key, invalid output and provider failure use deterministic fallback templates.
-- AI plan suggestions never write to the wallet automatically. The student reviews and applies a suggestion before income is added.
-- Numeric forecasts remain deterministic Python calculations. AI only supplies calm explanatory wording.
+- Render deployment uses managed PostgreSQL via `DATABASE_URL`; SQLite remains the local default.
+- The Render API startup command runs migrations against the Render database before Gunicorn starts. Local migrations do not modify the remote database.
+- Render serves the React app as a static site and Django static assets through WhiteNoise. The API exposes a health-check endpoint.
+- The first successful API deploy seeds synthetic demo accounts using Render's initial deploy hook. Demo seeding is not repeated on every restart.
+- Render's free PostgreSQL database is selected only for the short hackathon demo; it is not durable production storage.
