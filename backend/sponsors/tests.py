@@ -62,6 +62,23 @@ class SponsorAccessTests(APITestCase):
         }, format="json")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
+
+    def test_link_accepted_before_wallet_creation_can_manage_later_wallet(self):
+        self.wallet.delete()
+        self.client.force_authenticate(self.sponsor)
+        invite = self.client.post("/api/sponsor/link", {"student_email": self.student.email, "can_view": True, "can_set_rules": True}, format="json")
+        self.assertEqual(invite.status_code, status.HTTP_201_CREATED)
+        self.client.force_authenticate(self.student)
+        accepted = self.client.post(f"/api/sponsor/invitations/{invite.data['invite_code']}/accept", {}, format="json")
+        self.assertEqual(accepted.status_code, status.HTTP_200_OK)
+        wallet = Wallet.objects.create(owner=self.student, period="monthly", period_start="2026-12-16", simulated_today="2026-12-16")
+        envelope = Envelope.objects.create(wallet=wallet, name="Food", share_percent=100, release_rule="daily")
+        self.client.force_authenticate(self.sponsor)
+        response = self.client.put(f"/api/sponsor/wallets/{wallet.id}/rules", {
+            "envelopes": [{"envelope_id": envelope.id, "release_rule": "lump"}],
+        }, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
     def test_sponsor_cannot_invite_another_sponsor(self):
         self.client.force_authenticate(self.sponsor)
         response = self.client.post("/api/sponsor/link", {"student_email": self.other_sponsor.email}, format="json")
