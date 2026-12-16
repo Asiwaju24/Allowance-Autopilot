@@ -33,7 +33,7 @@ class WalletMoneyRulesTests(APITestCase):
         self.assertEqual(self.food.balance + self.food.available_today, 4200)
 
     def test_daily_release_accumulates_and_final_day_absorbs_remainder(self):
-        allocate_income(self.wallet, 7000)
+        allocate_income(self.wallet, 1002)
         released = []
         for _ in range(7):
             self.food.refresh_from_db()
@@ -43,8 +43,8 @@ class WalletMoneyRulesTests(APITestCase):
                 self.wallet.refresh_from_db()
         self.food.refresh_from_db()
         self.assertEqual(self.food.balance, 0)
-        self.assertEqual(self.food.available_today, 4200)
-        self.assertEqual(self.food.period_released, 4200)
+        self.assertEqual(self.food.available_today, 601)
+        self.assertEqual(self.food.period_released, 601)
 
     def test_spend_limit_and_explicit_override_are_logged(self):
         allocate_income(self.wallet, 7000)
