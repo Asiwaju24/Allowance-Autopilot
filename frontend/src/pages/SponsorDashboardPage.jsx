@@ -3,11 +3,7 @@ import BrandMark from "../components/BrandMark";
 import LoadingState from "../components/LoadingState";
 import { useAuth } from "../context/AuthContext";
 import { sponsorApi } from "../api/client";
-
-function money(value, currency = "NGN") {
-  const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
-  return new Intl.NumberFormat("en-NG", { style: "currency", currency }).format(value / (10 ** digits));
-}
+import { formatMoney } from "../utils/money";
 
 export default function SponsorDashboardPage() {
   const { user, logout } = useAuth();
@@ -119,9 +115,9 @@ export default function SponsorDashboardPage() {
                 {!link.wallet && <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">This student has accepted your invitation but has not created a wallet yet.</p>}
                 {link.wallet && <>
                   <div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-2xl bg-emerald-50 p-4"><p className="text-xs text-emerald-800">Funding period</p><p className="mt-1 font-semibold capitalize text-emerald-950">{link.wallet.period}</p></div><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Simulated date</p><p className="mt-1 font-semibold text-slate-900">{link.wallet.simulated_today}</p></div></div>
-                  <div className="mt-5 space-y-3">{link.wallet.envelopes.map((envelope) => <div key={envelope.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"><div><p className="text-sm font-semibold text-slate-900">{envelope.name}</p><p className="mt-1 text-xs text-slate-500">Available {money(envelope.available_today, link.wallet.currency_code)} · Unreleased {money(envelope.balance, link.wallet.currency_code)}</p></div>{link.can_set_rules && <select aria-label={`Release rule for ${envelope.name}`} disabled={busy} value={drafts[link.wallet.id]?.[envelope.id] || envelope.release_rule} onChange={(e) => setDrafts((old) => ({ ...old, [link.wallet.id]: { ...old[link.wallet.id], [envelope.id]: e.target.value } }))} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"><option value="daily">Daily release</option><option value="lump">Lump sum</option></select>}</div>)}</div>
+                  <div className="mt-5 space-y-3">{link.wallet.envelopes.map((envelope) => <div key={envelope.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"><div><p className="text-sm font-semibold text-slate-900">{envelope.name}</p><p className="mt-1 text-xs text-slate-500">Available {formatMoney(envelope.available_today, link.wallet.currency_code)} · Unreleased {formatMoney(envelope.balance, link.wallet.currency_code)}</p></div>{link.can_set_rules && <select aria-label={`Release rule for ${envelope.name}`} disabled={busy} value={drafts[link.wallet.id]?.[envelope.id] || envelope.release_rule} onChange={(e) => setDrafts((old) => ({ ...old, [link.wallet.id]: { ...old[link.wallet.id], [envelope.id]: e.target.value } }))} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"><option value="daily">Daily release</option><option value="lump">Lump sum</option></select>}</div>)}</div>
                   {link.can_set_rules && <button disabled={busy} onClick={() => saveRules(link)} className="mt-4 rounded-xl bg-emerald-950 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Save release rules</button>}
-                  <div className="mt-5 border-t border-slate-100 pt-4"><p className="text-xs font-semibold text-slate-600">Recent activity</p>{link.wallet.recent_transactions.slice(0, 5).map((tx) => <div key={tx.id} className="flex justify-between gap-3 py-2 text-xs"><span className="text-slate-500">{tx.envelope_name} · {tx.note || tx.type}</span><span className="font-semibold text-slate-800">{money(tx.amount, link.wallet.currency_code)}</span></div>)}</div>
+                  <div className="mt-5 border-t border-slate-100 pt-4"><p className="text-xs font-semibold text-slate-600">Recent activity</p>{link.wallet.recent_transactions.slice(0, 5).map((tx) => <div key={tx.id} className="flex justify-between gap-3 py-2 text-xs"><span className="text-slate-500">{tx.envelope_name} · {tx.note || tx.type}</span><span className="font-semibold text-slate-800">{formatMoney(tx.amount, link.wallet.currency_code)}</span></div>)}</div>
                 </>}
               </article>
             ))}
