@@ -75,3 +75,18 @@ export const walletApi = {
   forecast: () => api("/wallet/forecast"),
   transactions: () => api("/transactions"),
 };
+
+export const sponsorApi = {
+  invite: (payload) => api("/sponsor/link", { method: "POST", body: JSON.stringify(payload) }),
+  wallets: () => api("/sponsor/wallets"),
+  invitations: () => api("/sponsor/invitations"),
+  accept: (code) => api(`/sponsor/invitations/${code}/accept`, { method: "POST", body: JSON.stringify({}) }),
+  updatePermissions: (id, payload) => api(`/sponsor/links/${id}/permissions`, { method: "PUT", body: JSON.stringify(payload) }),
+  updateRules: (walletId, envelopes) => api(`/sponsor/wallets/${walletId}/rules`, { method: "PUT", body: JSON.stringify({ envelopes }) }),
+  revoke: (id) => api(`/sponsor/links/${id}`, { method: "DELETE" }),
+};
+
+export const aiApi = {
+  plan: (description) => api("/ai/plan", { method: "POST", body: JSON.stringify({ description }) }),
+  forecastWording: () => api("/ai/forecast-wording", { method: "POST", body: JSON.stringify({}) }),
+};
