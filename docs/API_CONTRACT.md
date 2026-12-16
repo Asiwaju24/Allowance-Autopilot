@@ -52,7 +52,7 @@ Request: { amount, note }. Amount is a positive integer in minor units. Allocate
 
 ### POST /api/envelopes/{id}/spend
 
-Request: { amount, note, override }. Spending above available_today is rejected unless override is true. An above-limit override creates an override_spend transaction and may make available_today negative.
+Request: { amount, note, override }. The request must also include an Idempotency-Key header (unique per intended spend). Repeating the same key and payload returns the original transaction without deducting again; reusing a key with a different payload is rejected. Spending above available_today is rejected unless override is true. An above-limit override creates an override_spend transaction and may make available_today negative.
 
 ### GET /api/transactions?envelope={id}
 
