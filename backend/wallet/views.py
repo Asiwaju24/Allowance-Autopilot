@@ -91,7 +91,10 @@ class SpendView(APIView):
         serializer = SpendSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            entry = spend(envelope, **serializer.validated_data)
+            entry = spend(
+                envelope, **serializer.validated_data,
+                idempotency_key=request.headers.get("Idempotency-Key"),
+            )
         except ValueError as exc:
             return Response({"code": "spend_not_allowed", "message": str(exc)}, status=400)
         return Response(TransactionSerializer(entry).data, status=201)
