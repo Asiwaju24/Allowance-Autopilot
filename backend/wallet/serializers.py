@@ -13,6 +13,12 @@ class EnvelopeInputSerializer(serializers.Serializer):
     share_percent = serializers.IntegerField(min_value=0, max_value=100)
     release_rule = serializers.ChoiceField(choices=Envelope.ReleaseRule.choices)
 
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Give this envelope a name.")
+        return value
+
 
 class EnvelopePlanSerializer(serializers.Serializer):
     envelopes = EnvelopeInputSerializer(many=True, allow_empty=False)
