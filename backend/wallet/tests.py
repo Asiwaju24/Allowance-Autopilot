@@ -1,5 +1,4 @@
 """Regression tests for allocation, releases, spending and wallet isolation."""
-from django.urls import reverse
 from rest_framework.test import APITestCase
 from rest_framework import status
 from accounts.models import User
@@ -11,6 +10,7 @@ class WalletMoneyRulesTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(email="student@example.test", password="StrongPass123!", role="student")
         self.wallet = Wallet.objects.create(owner=self.user, period="weekly", period_start="2026-12-16", simulated_today="2026-12-16")
+        self.wallet.refresh_from_db()
         self.food = Envelope.objects.create(wallet=self.wallet, name="Feeding", share_percent=60, release_rule="daily")
         self.transport = Envelope.objects.create(wallet=self.wallet, name="Transport", share_percent=40, release_rule="lump")
 
