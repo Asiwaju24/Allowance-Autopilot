@@ -1,5 +1,5 @@
 """Create a repeatable, fictional student wallet for the hackathon demo."""
-from datetime import date
+from datetime import date, timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from accounts.models import User
@@ -23,8 +23,8 @@ class Command(BaseCommand):
             owner=user,
             defaults={
                 "period": Wallet.Period.MONTHLY,
-                "period_start": date.today(),
-                "simulated_today": date.today(),
+                "period_start": date.today() - timedelta(days=5),
+                "simulated_today": date.today() - timedelta(days=5),
                 "currency_code": "NGN",
             },
         )
