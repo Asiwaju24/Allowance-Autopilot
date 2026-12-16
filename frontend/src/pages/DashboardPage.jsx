@@ -110,16 +110,22 @@ function EnvelopeSetup({ onSaved, busy, setBusy, setError }) {
 }
 
 function EnvelopeCard({ envelope, currency, onSpend }) {
+  const share = Math.min(100, Math.max(0, Number(envelope.share_percent) || 0));
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div><p className="font-semibold text-slate-900">{envelope.name}</p><p className="mt-1 text-xs text-slate-500">{envelope.release_rule === "daily" ? "Daily release" : "Lump sum"}</p></div>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{envelope.share_percent}%</span>
+    <article className="group overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+      <div className="h-1.5 bg-slate-100"><div className="h-full rounded-r-full bg-emerald-700" style={{ width: `${share}%` }} /></div>
+      <div className="p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-950">{envelope.name}</p><p className="mt-1 text-[11px] text-slate-500">{envelope.release_rule === "daily" ? "Released a little each day" : "Available as a lump sum"}</p></div>
+          <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-900">{envelope.share_percent}% plan</span>
+        </div>
+        <div className="mt-5 rounded-2xl bg-[#f6f8f3] p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[.13em] text-slate-500">Ready to spend</p>
+          <p className="mt-1.5 break-words text-[clamp(1.35rem,5vw,1.8rem)] font-semibold leading-tight tracking-tight text-slate-950">{formatMoney(envelope.available_today, currency)}</p>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-2 px-1 text-xs"><span className="text-slate-500">Still to be released</span><span className="font-semibold tabular-nums text-slate-800">{formatMoney(envelope.balance, currency)}</span></div>
+        <button onClick={() => onSpend(envelope)} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-900/15 bg-white px-4 py-2.5 text-xs font-semibold text-emerald-950 transition hover:border-emerald-800 hover:bg-emerald-50 focus-visible:outline-emerald-800"><span aria-hidden="true">＋</span>Record a spend</button>
       </div>
-      <p className="mt-6 text-2xl font-semibold tracking-tight text-slate-950">{formatMoney(envelope.available_today, currency)}</p>
-      <p className="mt-1 text-xs text-slate-500">Available to spend</p>
-      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs"><span className="text-slate-500">Still to be released</span><span className="font-semibold text-slate-700">{formatMoney(envelope.balance, currency)}</span></div>
-      <button onClick={() => onSpend(envelope)} className="mt-4 w-full rounded-xl border border-emerald-900/20 px-4 py-2.5 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50">Record a spend</button>
     </article>
   );
 }
@@ -318,7 +324,7 @@ export default function DashboardPage() {
               </div>
               {dashboard.envelopes.every((item) => item.balance === 0 && item.available_today === 0) && <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950">Your plan is ready. Add your first simulated allowance to see your envelope cards fill up.</div>}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-                {dashboard.envelopes.map((envelope, index) => <EnvelopeCard key={envelope.id} envelope={envelope} currency={currency} onSpend={setSpendingEnvelope} />)}
+                {dashboard.envelopes.map((envelope) => <EnvelopeCard key={envelope.id} envelope={envelope} currency={currency} onSpend={setSpendingEnvelope} />)}
               </div>
             </section>
 
