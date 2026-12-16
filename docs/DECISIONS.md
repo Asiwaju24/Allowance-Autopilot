@@ -1,25 +1,23 @@
 # Decision Log
 
-Record product, architecture and scope decisions here. Later instructions from the product lead take precedence and must be recorded with the date and reason.
-
 ## 2026-12-15 — Foundation
 
-- **Stack:** Django REST Framework backend and React + Vite + Tailwind frontend; SQLite is the local database.
-- **Money representation:** all amounts are integer minor units (kobo/cents); floats are prohibited for money calculations.
-- **Funding periods:** wallet period is weekly or monthly; the wallet's simulated date drives release behaviour.
-- **Allocation rounding:** the final envelope in each income split receives the rounding remainder so no amount is lost or created.
-- **Ledger integrity:** every balance movement must create a transaction, and related writes must be atomic.
-- **Daily availability:** unspent daily availability rolls over within the funding period.
-- **New income:** a new income starts a new period and resets the period start, following the master prompt.
-- **AI boundary:** Anthropic is called server-side only; AI may suggest a plan or wording but never controls money or forecasts.
-- **Scope boundary:** no real payment rails, bank data, real customer funds, vendor QR/pay-codes, airtime/data APIs, group dues, bank linking or push notifications.
-- **Initial wallet assumption:** one wallet per student for the MVP to keep the first end-to-end flow small.
-- **Repository bootstrap:** the repository was empty and had no commit from which GitHub could create a feature branch. A minimal bootstrap commit was therefore required on `main`; all foundation implementation changes are on `agent/lead/project-foundation`.
-- **Ledger design follow-up:** release accounting must distinguish envelope balance from available-to-spend balance before implementation; no implicit accounting convention is approved.
+- Stack: Django REST Framework backend and React + Vite + Tailwind frontend; SQLite locally.
+- Money: integer minor units only; no floating-point money calculations.
+- Periods: weekly or monthly; simulated wallet date drives release behaviour.
+- Allocation: final envelope receives rounding remainder.
+- Ledger: every balance movement is transactional and recorded.
+- Daily availability rolls over within the funding period.
+- New income starts a new period, following the master prompt.
+- AI is advisory only; it never controls balances or forecasts.
+- No real payment rails, bank data, customer funds, vendor QR, airtime APIs, group dues, bank linking or push notifications.
+- One wallet per student for the MVP.
+- Foundation changes were merged through PR #1.
 
-## Change template
+## 2026-12-16 — Core wallet accounting and API
 
-### YYYY-MM-DD — Short decision
-- **Decision:** what changed.
-- **Reason:** why it changed.
-- **Impact:** affected scope, API, data model or implementation.
+- Two-bucket accounting: Envelope.balance is unreleased funds; available_today is released funds available to spend. A release transfers funds between buckets and creates a release transaction; it is not new money.
+- A unique envelope/date release record guards against duplicate releases. When new income starts a period on the same simulated date, only the guard records are reset; permanent transaction history remains.
+- Daily releases use cumulative integer targets based on period-start allocation; the final day releases the remainder.
+- Authentication returns SimpleJWT access and refresh tokens in JSON; protected routes accept bearer access tokens.
+- Core student auth, wallet setup, envelope plan, income allocation, release, simulated-day advancement, spend/override, ledger and deterministic forecast are the priority. Sponsor and AI extras are deferred until the core is verified.
