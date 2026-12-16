@@ -181,7 +181,7 @@ class SponsorRulesView(APIView):
 
 class SponsorRevokeView(APIView):
     def delete(self, request, link_id):
-        link = get_object_or_404(SponsorLink, pk=link_id, status=SponsorLink.Status.ACCEPTED)
+        link = get_object_or_404(SponsorLink, pk=link_id, status__in=[SponsorLink.Status.PENDING, SponsorLink.Status.ACCEPTED])
         if request.user.pk not in (link.sponsor_id, link.student_id):
             return Response({"code": "not_allowed", "message": "You do not have access to this sponsor link."}, status=403)
         link.status = SponsorLink.Status.REVOKED
