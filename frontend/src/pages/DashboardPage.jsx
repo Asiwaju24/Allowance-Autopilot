@@ -67,7 +67,7 @@ function WalletSetup({ onCreated, busy, setBusy, setError }) {
 
 function EnvelopeSetup({ onSaved, busy, setBusy, setError, currency = "NGN", initialPlan = [], onCancel }) {
   const [plan, setPlan] = useState(() => initialPlan.length
-    ? initialPlan.map((item) => ({ id: item.id, name: item.name, amount: minorToInput(item.planned_amount, currency), release_rule: item.release_rule }))
+    ? initialPlan.map((item) => ({ id: item.id, has_transactions: item.has_transactions, name: item.name, amount: minorToInput(item.planned_amount, currency), release_rule: item.release_rule }))
     : [{ name: "", amount: "", release_rule: "daily" }]);
   const total = useMemo(() => plan.reduce((sum, item) => sum + toMinorUnits(item.amount, currency), 0), [plan, currency]);
   const valid = plan.length > 0 && plan.every((item) => item.name.trim() && toMinorUnits(item.amount, currency) > 0)
@@ -78,7 +78,10 @@ function EnvelopeSetup({ onSaved, busy, setBusy, setError, currency = "NGN", ini
   }
 
   function addCategory(name = "") {
-    setPlan((current) => [...current, { name, amount: "", release_rule: "daily" }]);
+    setPlan((current) => {
+      if (name && current.some((item) => item.name.trim().toLowerCase() === name.toLowerCase())) return current;
+      return [...current, { name, amount: "", release_rule: "daily" }];
+    });
   }
 
   async function submit(event) {
@@ -132,7 +135,7 @@ function EnvelopeSetup({ onSaved, busy, setBusy, setError, currency = "NGN", ini
                   <label htmlFor={`budget-release-${index}`} className="mb-2 block text-xs font-semibold text-slate-600">How should it be released?</label>
                   <select id={`budget-release-${index}`} value={item.release_rule} onChange={(event) => update(index, "release_rule", event.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-emerald-700"><option value="daily">A little each day</option><option value="lump">All at once</option></select>
                 </div>
-                <button type="button" onClick={() => setPlan((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={plan.length === 1} aria-label={`Remove ${item.name || "expense"}`} className="min-h-11 rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-30">Remove</button>
+                <button type="button" onClick={() => setPlan((current) => current.filter((_, itemIndex) => itemIndex !== index))} disabled={plan.length === 1 || item.has_transactions} aria-label={`Remove ${item.name || "expense"}`} className="min-h-11 rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-30">Remove</button>
               </div>
             </div>
           ))}
