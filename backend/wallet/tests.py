@@ -131,6 +131,16 @@ class WalletMoneyRulesTests(APITestCase):
         self.assertEqual(self.food.available_today, before_available)
         self.assertEqual(self.food.share_percent, 83)
 
+    def test_allowance_split_uses_exact_planned_amount_weights_not_rounded_percentages(self):
+        self.food.planned_amount = 33333
+        self.food.share_percent = 33
+        self.food.save(update_fields=["planned_amount", "share_percent"])
+        self.transport.planned_amount = 66667
+        self.transport.share_percent = 67
+        self.transport.save(update_fields=["planned_amount", "share_percent"])
+        allocations = allocate_income(self.wallet, 10001, "Rounding check")
+        self.assertEqual([amount for _, amount in allocations], [3333, 6668])
+
     def test_plan_cannot_delete_a_category_with_transaction_history(self):
         self.client.force_authenticate(self.user)
         allocate_income(self.wallet, 10000)
