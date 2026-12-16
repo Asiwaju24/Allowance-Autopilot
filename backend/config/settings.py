@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -18,8 +19,11 @@ def env_csv(name, default=""):
     return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
 
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "local-only-insecure-key-change-me")
 DEBUG = env_bool("DJANGO_DEBUG", True)
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or ("local-only-insecure-key-change-me" if DEBUG else "")
+if not SECRET_KEY:
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is false.")
+
 ALLOWED_HOSTS = env_csv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 INSTALLED_APPS = [
@@ -50,11 +54,15 @@ TEMPLATES = [{
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# SQLite remains the zero-configuration local default. Render injects DATABASE_URL
-# for its managed PostgreSQL database; no database credentials are committed.
+# SQLite remains the zero-configuration local default. Production must use the
+# managed PostgreSQL URL; fail closed rather than silently storing live data on
+# an ephemeral SQLite filesystem.
+database_url = os.getenv("DATABASE_URL")
+if not DEBUG and not database_url:
+    raise ImproperlyConfigured("DATABASE_URL must be set when DJANGO_DEBUG is false.")
 DATABASES = {
     "default": dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}" if DEBUG else None,
         conn_max_age=600,
         ssl_require=not DEBUG,
     )
